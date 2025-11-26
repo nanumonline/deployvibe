@@ -5,7 +5,8 @@ import { MeasurementGuideTooltip } from '@/components/measurement/MeasurementGui
 import { mockOfficers } from '@/services/mockData';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { User, Building2, Phone, BookOpen } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { User, Building2, Phone, BookOpen, Palette } from 'lucide-react';
 
 const Index = () => {
   const [selectedOfficer, setSelectedOfficer] = useState(mockOfficers[0]);
@@ -23,6 +24,16 @@ const Index = () => {
     armLength?: number;
     legLength?: number;
   }>({});
+  const [modelColor, setModelColor] = useState("#475569");
+
+  const colorPresets = [
+    { name: "Slate Grey", color: "#475569" },
+    { name: "Navy Blue", color: "#1e3a8a" },
+    { name: "Forest Green", color: "#14532d" },
+    { name: "Charcoal", color: "#18181b" },
+    { name: "Steel Blue", color: "#0c4a6e" },
+    { name: "Deep Purple", color: "#4c1d95" },
+  ];
 
   const handlePartClick = (part: string) => {
     if (guideMode) {
@@ -86,18 +97,55 @@ const Index = () => {
                   <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                     3D 체형 시각화
                   </h3>
-                  <Button
-                    size="sm"
-                    variant={guideMode ? 'default' : 'outline'}
-                    onClick={() => {
-                      setGuideMode(!guideMode);
-                      setSelectedGuidePart(null);
-                    }}
-                    className={guideMode ? 'bg-primary text-primary-foreground shadow-gold' : ''}
-                  >
-                    <BookOpen className="h-4 w-4 mr-2" />
-                    {guideMode ? '가이드 모드 ON' : '측정 가이드'}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-border/50 hover:border-primary/50"
+                        >
+                          <Palette className="h-4 w-4 mr-2" />
+                          색상
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-64 p-4">
+                        <div className="space-y-3">
+                          <h4 className="text-sm font-semibold text-foreground">모델 색상 선택</h4>
+                          <div className="grid grid-cols-3 gap-2">
+                            {colorPresets.map((preset) => (
+                              <button
+                                key={preset.color}
+                                onClick={() => setModelColor(preset.color)}
+                                className={`aspect-square rounded-lg border-2 transition-all hover:scale-110 ${
+                                  modelColor === preset.color
+                                    ? 'border-primary ring-2 ring-primary/50'
+                                    : 'border-border/30 hover:border-primary/30'
+                                }`}
+                                style={{ backgroundColor: preset.color }}
+                                title={preset.name}
+                              />
+                            ))}
+                          </div>
+                          <p className="text-xs text-muted-foreground text-center pt-2 border-t">
+                            {colorPresets.find(p => p.color === modelColor)?.name || "Custom"}
+                          </p>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                    <Button
+                      size="sm"
+                      variant={guideMode ? 'default' : 'outline'}
+                      onClick={() => {
+                        setGuideMode(!guideMode);
+                        setSelectedGuidePart(null);
+                      }}
+                      className={guideMode ? 'bg-primary text-primary-foreground shadow-gold' : ''}
+                    >
+                      <BookOpen className="h-4 w-4 mr-2" />
+                      {guideMode ? '가이드 모드 ON' : '측정 가이드'}
+                    </Button>
+                  </div>
                 </div>
                 
                 {guideMode && !selectedGuidePart && (
@@ -127,6 +175,7 @@ const Index = () => {
                     measurements={measurements}
                     guideMode={guideMode}
                     onPartClick={handlePartClick}
+                    modelColor={modelColor}
                   />
                 </div>
                 {Object.keys(measurements).length > 0 && !guideMode && (
