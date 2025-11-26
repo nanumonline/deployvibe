@@ -105,7 +105,7 @@ function BodyPart({
       onPointerOver={() => isGuideMode && setHovered(true)}
       onPointerOut={() => setHovered(false)}
     >
-      <boxGeometry />
+      <capsuleGeometry args={[0.5, 1, 8, 16]} />
       {material}
     </mesh>
   );
@@ -209,19 +209,25 @@ function HumanBody({
   return (
     <group ref={groupRef}>
       {/* Head - scales with overall height */}
-      <BodyPart
+      <mesh 
         position={[0, 1.6 * bodyScale.height, 0]}
         scale={[
           0.3 * bodyScale.weight * 0.95,
-          0.35 * bodyScale.height * 0.95,
-          0.25 * bodyScale.torsoDepth * 0.95
+          0.3 * bodyScale.height * 0.95,
+          0.3 * bodyScale.torsoDepth * 0.95
         ]}
-        isHighlighted={highlightedPart === 'neck'}
-        isError={errorPart === 'neck'}
-        isGuideMode={!!guideMode}
-        partName="neck"
-        onPartClick={onPartClick}
-      />
+        castShadow
+        receiveShadow
+      >
+        <sphereGeometry args={[0.5, 16, 16]} />
+        <meshStandardMaterial
+          color="#334155"
+          emissive="#1e293b"
+          emissiveIntensity={0.2}
+          metalness={0.2}
+          roughness={0.8}
+        />
+      </mesh>
 
       {/* Neck - proportional to head */}
       <BodyPart
@@ -421,7 +427,7 @@ function HumanBody({
       {/* Full body highlight for weight */}
       {highlightedPart === 'weight' && (
         <mesh position={[0, 0.3, 0]} scale={[0.7, 1.8, 0.4]}>
-          <boxGeometry />
+          <capsuleGeometry args={[0.5, 1.5, 8, 16]} />
           <meshStandardMaterial
             color="#fbbf24"
             emissive="#fbbf24"
