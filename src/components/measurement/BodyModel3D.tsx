@@ -6,6 +6,16 @@ import * as THREE from 'three';
 interface BodyModel3DProps {
   highlightedPart: string | null;
   errorPart?: string | null;
+  measurements?: {
+    height?: number;
+    weight?: number;
+    chest?: number;
+    waist?: number;
+    hip?: number;
+    shoulder?: number;
+    armLength?: number;
+    legLength?: number;
+  };
 }
 
 function BodyPart({ 
@@ -79,8 +89,86 @@ function BodyPart({
   );
 }
 
-function HumanBody({ highlightedPart, errorPart }: { highlightedPart: string | null; errorPart?: string | null }) {
+function HumanBody({ 
+  highlightedPart, 
+  errorPart,
+  measurements 
+}: { 
+  highlightedPart: string | null; 
+  errorPart?: string | null;
+  measurements?: {
+    height?: number;
+    weight?: number;
+    chest?: number;
+    waist?: number;
+    hip?: number;
+    shoulder?: number;
+    armLength?: number;
+    legLength?: number;
+  };
+}) {
   const groupRef = useRef<THREE.Group>(null);
+
+  // Calculate body proportions based on measurements
+  const bodyScale = useMemo(() => {
+    // Base proportions (average adult male)
+    const baseHeight = 175; // cm
+    const baseWeight = 70; // kg
+    const baseChest = 95; // cm
+    const baseWaist = 80; // cm
+    const baseHip = 95; // cm
+    const baseShoulder = 45; // cm
+    const baseArmLength = 60; // cm
+    const baseLegLength = 95; // cm
+
+    // Calculate scale factors (normalized to prevent extreme scaling)
+    const heightScale = measurements?.height 
+      ? Math.max(0.85, Math.min(1.15, measurements.height / baseHeight))
+      : 1;
+    
+    const weightScale = measurements?.weight
+      ? Math.max(0.85, Math.min(1.25, measurements.weight / baseWeight))
+      : 1;
+    
+    const chestScale = measurements?.chest
+      ? Math.max(0.8, Math.min(1.3, measurements.chest / baseChest))
+      : 1;
+    
+    const waistScale = measurements?.waist
+      ? Math.max(0.75, Math.min(1.35, measurements.waist / baseWaist))
+      : 1;
+    
+    const hipScale = measurements?.hip
+      ? Math.max(0.8, Math.min(1.3, measurements.hip / baseHip))
+      : 1;
+    
+    const shoulderScale = measurements?.shoulder
+      ? Math.max(0.85, Math.min(1.2, measurements.shoulder / baseShoulder))
+      : 1;
+    
+    const armLengthScale = measurements?.armLength
+      ? Math.max(0.85, Math.min(1.15, measurements.armLength / baseArmLength))
+      : 1;
+    
+    const legLengthScale = measurements?.legLength
+      ? Math.max(0.85, Math.min(1.15, measurements.legLength / baseLegLength))
+      : heightScale; // Default to height proportion
+
+    // Calculate torso depth from weight/chest ratio
+    const torsoDepthScale = Math.sqrt(weightScale * chestScale) / 1.2;
+
+    return {
+      height: heightScale,
+      weight: weightScale,
+      chest: chestScale,
+      waist: waistScale,
+      hip: hipScale,
+      shoulder: shoulderScale,
+      armLength: armLengthScale,
+      legLength: legLengthScale,
+      torsoDepth: Math.max(0.9, Math.min(1.2, torsoDepthScale)),
+    };
+  }, [measurements]);
 
   // Subtle auto-rotation when no part is highlighted
   useFrame(() => {
@@ -91,114 +179,170 @@ function HumanBody({ highlightedPart, errorPart }: { highlightedPart: string | n
 
   return (
     <group ref={groupRef}>
-      {/* Head */}
+      {/* Head - scales with overall height */}
       <BodyPart
-        position={[0, 1.6, 0]}
-        scale={[0.3, 0.35, 0.25]}
+        position={[0, 1.6 * bodyScale.height, 0]}
+        scale={[
+          0.3 * bodyScale.weight * 0.95,
+          0.35 * bodyScale.height * 0.95,
+          0.25 * bodyScale.torsoDepth * 0.95
+        ]}
         isHighlighted={highlightedPart === 'neck'}
         isError={errorPart === 'neck'}
       />
 
-      {/* Neck */}
+      {/* Neck - proportional to head */}
       <BodyPart
-        position={[0, 1.3, 0]}
-        scale={[0.15, 0.15, 0.15]}
+        position={[0, 1.3 * bodyScale.height, 0]}
+        scale={[
+          0.15 * bodyScale.weight,
+          0.15 * bodyScale.height * 0.8,
+          0.15 * bodyScale.torsoDepth
+        ]}
         isHighlighted={highlightedPart === 'neck'}
         isError={errorPart === 'neck'}
       />
 
-      {/* Shoulders */}
+      {/* Shoulders - width scales with shoulder measurement */}
       <BodyPart
-        position={[0, 1.15, 0]}
-        scale={[0.8, 0.15, 0.3]}
+        position={[0, 1.15 * bodyScale.height, 0]}
+        scale={[
+          0.8 * bodyScale.shoulder,
+          0.15 * bodyScale.height * 0.9,
+          0.3 * bodyScale.torsoDepth
+        ]}
         isHighlighted={highlightedPart === 'shoulder'}
         isError={errorPart === 'shoulder'}
       />
 
-      {/* Chest/Torso Upper */}
+      {/* Chest/Torso Upper - scales with chest measurement */}
       <BodyPart
-        position={[0, 0.8, 0]}
-        scale={[0.5, 0.4, 0.25]}
+        position={[0, 0.8 * bodyScale.height, 0]}
+        scale={[
+          0.5 * bodyScale.chest,
+          0.4 * bodyScale.height * 0.9,
+          0.25 * bodyScale.torsoDepth
+        ]}
         isHighlighted={highlightedPart === 'chest'}
         isError={errorPart === 'chest'}
       />
 
-      {/* Waist/Torso Middle */}
+      {/* Waist/Torso Middle - scales with waist measurement */}
       <BodyPart
-        position={[0, 0.4, 0]}
-        scale={[0.45, 0.3, 0.25]}
+        position={[0, 0.4 * bodyScale.height, 0]}
+        scale={[
+          0.45 * bodyScale.waist,
+          0.3 * bodyScale.height * 0.9,
+          0.25 * bodyScale.torsoDepth * 0.95
+        ]}
         isHighlighted={highlightedPart === 'waist'}
         isError={errorPart === 'waist'}
       />
 
-      {/* Hip/Torso Lower */}
+      {/* Hip/Torso Lower - scales with hip measurement */}
       <BodyPart
-        position={[0, 0.05, 0]}
-        scale={[0.5, 0.25, 0.3]}
+        position={[0, 0.05 * bodyScale.height, 0]}
+        scale={[
+          0.5 * bodyScale.hip,
+          0.25 * bodyScale.height * 0.9,
+          0.3 * bodyScale.torsoDepth
+        ]}
         isHighlighted={highlightedPart === 'hip'}
         isError={errorPart === 'hip'}
       />
 
-      {/* Left Arm Upper */}
+      {/* Left Arm Upper - scales with arm length and weight */}
       <BodyPart
-        position={[-0.5, 0.9, 0]}
-        scale={[0.12, 0.4, 0.12]}
+        position={[-0.5 * bodyScale.shoulder, 0.9 * bodyScale.height, 0]}
+        scale={[
+          0.12 * bodyScale.weight * 0.95,
+          0.4 * bodyScale.armLength,
+          0.12 * bodyScale.torsoDepth * 0.95
+        ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
       />
 
       {/* Left Arm Lower */}
       <BodyPart
-        position={[-0.5, 0.4, 0]}
-        scale={[0.1, 0.4, 0.1]}
+        position={[-0.5 * bodyScale.shoulder, 0.4 * bodyScale.height, 0]}
+        scale={[
+          0.1 * bodyScale.weight * 0.9,
+          0.4 * bodyScale.armLength,
+          0.1 * bodyScale.torsoDepth * 0.9
+        ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
       />
 
       {/* Right Arm Upper */}
       <BodyPart
-        position={[0.5, 0.9, 0]}
-        scale={[0.12, 0.4, 0.12]}
+        position={[0.5 * bodyScale.shoulder, 0.9 * bodyScale.height, 0]}
+        scale={[
+          0.12 * bodyScale.weight * 0.95,
+          0.4 * bodyScale.armLength,
+          0.12 * bodyScale.torsoDepth * 0.95
+        ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
       />
 
       {/* Right Arm Lower */}
       <BodyPart
-        position={[0.5, 0.4, 0]}
-        scale={[0.1, 0.4, 0.1]}
+        position={[0.5 * bodyScale.shoulder, 0.4 * bodyScale.height, 0]}
+        scale={[
+          0.1 * bodyScale.weight * 0.9,
+          0.4 * bodyScale.armLength,
+          0.1 * bodyScale.torsoDepth * 0.9
+        ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
       />
 
-      {/* Left Leg Upper */}
+      {/* Left Leg Upper - scales with leg length */}
       <BodyPart
-        position={[-0.15, -0.4, 0]}
-        scale={[0.15, 0.5, 0.15]}
+        position={[-0.15 * bodyScale.hip, -0.4 * bodyScale.legLength, 0]}
+        scale={[
+          0.15 * bodyScale.weight * 0.95,
+          0.5 * bodyScale.legLength,
+          0.15 * bodyScale.torsoDepth * 0.95
+        ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
       />
 
       {/* Left Leg Lower */}
       <BodyPart
-        position={[-0.15, -1, 0]}
-        scale={[0.13, 0.5, 0.13]}
+        position={[-0.15 * bodyScale.hip, -1 * bodyScale.legLength, 0]}
+        scale={[
+          0.13 * bodyScale.weight * 0.9,
+          0.5 * bodyScale.legLength,
+          0.13 * bodyScale.torsoDepth * 0.9
+        ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
       />
 
       {/* Right Leg Upper */}
       <BodyPart
-        position={[0.15, -0.4, 0]}
-        scale={[0.15, 0.5, 0.15]}
+        position={[0.15 * bodyScale.hip, -0.4 * bodyScale.legLength, 0]}
+        scale={[
+          0.15 * bodyScale.weight * 0.95,
+          0.5 * bodyScale.legLength,
+          0.15 * bodyScale.torsoDepth * 0.95
+        ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
       />
 
       {/* Right Leg Lower */}
       <BodyPart
-        position={[0.15, -1, 0]}
-        scale={[0.13, 0.5, 0.13]}
+        position={[0.15 * bodyScale.hip, -1 * bodyScale.legLength, 0]}
+        scale={[
+          0.13 * bodyScale.weight * 0.9,
+          0.5 * bodyScale.legLength,
+          0.13 * bodyScale.torsoDepth * 0.9
+        ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
       />
@@ -222,7 +366,7 @@ function HumanBody({ highlightedPart, errorPart }: { highlightedPart: string | n
   );
 }
 
-export default function BodyModel3D({ highlightedPart, errorPart }: BodyModel3DProps) {
+export default function BodyModel3D({ highlightedPart, errorPart, measurements }: BodyModel3DProps) {
   return (
     <div className="w-full h-full rounded-lg overflow-hidden bg-gradient-to-b from-card/50 to-background/50 border border-border/30">
       <Canvas
@@ -245,7 +389,11 @@ export default function BodyModel3D({ highlightedPart, errorPart }: BodyModel3DP
         <pointLight position={[0, 0, -5]} intensity={0.5} color="#60a5fa" />
 
         {/* 3D Body Model */}
-        <HumanBody highlightedPart={highlightedPart} errorPart={errorPart} />
+        <HumanBody 
+          highlightedPart={highlightedPart} 
+          errorPart={errorPart}
+          measurements={measurements}
+        />
 
         {/* Environment Reflection */}
         <Environment preset="city" />

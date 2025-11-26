@@ -10,6 +10,16 @@ const Index = () => {
   const [selectedOfficer, setSelectedOfficer] = useState(mockOfficers[0]);
   const [focusedBodyPart, setFocusedBodyPart] = useState<string | null>(null);
   const [errorBodyPart, setErrorBodyPart] = useState<string | null>(null);
+  const [measurements, setMeasurements] = useState<{
+    height?: number;
+    weight?: number;
+    chest?: number;
+    waist?: number;
+    hip?: number;
+    shoulder?: number;
+    armLength?: number;
+    legLength?: number;
+  }>({});
 
   return (
     <div className="min-h-screen bg-background">
@@ -82,8 +92,17 @@ const Index = () => {
                   )}
                 </div>
                 <div className="h-[400px] w-full">
-                  <BodyModel3D highlightedPart={focusedBodyPart} errorPart={errorBodyPart} />
+                  <BodyModel3D 
+                    highlightedPart={focusedBodyPart} 
+                    errorPart={errorBodyPart}
+                    measurements={measurements}
+                  />
                 </div>
+                {Object.keys(measurements).length > 0 && (
+                  <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
+                    <span className="text-primary">●</span> 실시간 체형 반영 중
+                  </div>
+                )}
                 <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
                   마우스로 회전 • 스크롤로 확대/축소
                 </div>
@@ -167,6 +186,7 @@ const Index = () => {
               officer={selectedOfficer} 
               onFocusChange={setFocusedBodyPart}
               onErrorChange={setErrorBodyPart}
+              onMeasurementChange={setMeasurements}
             />
           </div>
         </div>
