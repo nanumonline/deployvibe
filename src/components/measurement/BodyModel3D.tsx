@@ -2,6 +2,8 @@ import { useRef, useMemo, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, Environment } from '@react-three/drei';
 import * as THREE from 'three';
+import { Button } from '@/components/ui/button';
+import { Camera, Eye, User } from 'lucide-react';
 
 interface BodyModel3DProps {
   highlightedPart: string | null;
@@ -348,11 +350,140 @@ function HumanBody({
         partName="height"
         onPartClick={onPartClick}
       />
+
+      {/* Left Hand */}
+      <mesh
+        position={[-0.7 * bodyScale.shoulder, 0.15 * bodyScale.height, 0]}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[
+          0.15 * bodyScale.weight * 0.9,
+          0.25 * bodyScale.armLength * 0.5,
+          0.08 * bodyScale.torsoDepth * 0.9
+        ]} />
+        <meshStandardMaterial
+          color="#475569"
+          emissive="#1e293b"
+          emissiveIntensity={0.15}
+          metalness={0.6}
+          roughness={0.4}
+        />
+      </mesh>
+
+      {/* Right Hand */}
+      <mesh
+        position={[0.7 * bodyScale.shoulder, 0.15 * bodyScale.height, 0]}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[
+          0.15 * bodyScale.weight * 0.9,
+          0.25 * bodyScale.armLength * 0.5,
+          0.08 * bodyScale.torsoDepth * 0.9
+        ]} />
+        <meshStandardMaterial
+          color="#475569"
+          emissive="#1e293b"
+          emissiveIntensity={0.15}
+          metalness={0.6}
+          roughness={0.4}
+        />
+      </mesh>
+
+      {/* Left Foot */}
+      <mesh
+        position={[-0.3 * bodyScale.hip, -1.45 * bodyScale.legLength, 0.15 * bodyScale.torsoDepth]}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[
+          0.28 * bodyScale.weight * 0.9,
+          0.15 * bodyScale.legLength * 0.5,
+          0.45 * bodyScale.torsoDepth * 0.9
+        ]} />
+        <meshStandardMaterial
+          color="#475569"
+          emissive="#1e293b"
+          emissiveIntensity={0.15}
+          metalness={0.6}
+          roughness={0.4}
+        />
+      </mesh>
+
+      {/* Right Foot */}
+      <mesh
+        position={[0.3 * bodyScale.hip, -1.45 * bodyScale.legLength, 0.15 * bodyScale.torsoDepth]}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[
+          0.28 * bodyScale.weight * 0.9,
+          0.15 * bodyScale.legLength * 0.5,
+          0.45 * bodyScale.torsoDepth * 0.9
+        ]} />
+        <meshStandardMaterial
+          color="#475569"
+          emissive="#1e293b"
+          emissiveIntensity={0.15}
+          metalness={0.6}
+          roughness={0.4}
+        />
+      </mesh>
     </group>
   );
 }
 
 export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick }: BodyModel3DProps) {
+  const controlsRef = useRef<any>(null);
+
+  // Camera preset positions
+  const setCameraView = (view: 'front' | 'side' | 'back') => {
+    if (!controlsRef.current) return;
+
+    const camera = controlsRef.current.object;
+    const target = new THREE.Vector3(0, 0, 0);
+    
+    let newPosition: THREE.Vector3;
+    
+    switch (view) {
+      case 'front':
+        newPosition = new THREE.Vector3(0, 0, 5);
+        break;
+      case 'side':
+        newPosition = new THREE.Vector3(5, 0, 0);
+        break;
+      case 'back':
+        newPosition = new THREE.Vector3(0, 0, -5);
+        break;
+    }
+
+    // Smooth camera transition
+    const startPosition = camera.position.clone();
+    const duration = 800;
+    const startTime = Date.now();
+
+    const animateCamera = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      
+      // Easing function (ease-in-out)
+      const eased = progress < 0.5
+        ? 2 * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+      camera.position.lerpVectors(startPosition, newPosition, eased);
+      controlsRef.current.target.lerp(target, eased);
+      controlsRef.current.update();
+
+      if (progress < 1) {
+        requestAnimationFrame(animateCamera);
+      }
+    };
+
+    animateCamera();
+  };
+
   return (
     <div className="w-full h-full rounded-lg overflow-hidden bg-slate-900 border border-border/30 relative">
       <Canvas
@@ -401,6 +532,7 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
 
         {/* Camera Controls */}
         <OrbitControls
+          ref={controlsRef}
           enableZoom={false}
           enablePan={false}
           minPolarAngle={Math.PI / 2.5}
@@ -409,6 +541,37 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
         />
       </Canvas>
       
+      {/* Camera Preset Buttons */}
+      <div className="absolute top-4 right-4 flex flex-col gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          className="bg-slate-800/80 hover:bg-slate-700/80 backdrop-blur-sm border border-border/50"
+          onClick={() => setCameraView('front')}
+        >
+          <User className="w-4 h-4 mr-1" />
+          정면
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="bg-slate-800/80 hover:bg-slate-700/80 backdrop-blur-sm border border-border/50"
+          onClick={() => setCameraView('side')}
+        >
+          <Eye className="w-4 h-4 mr-1" />
+          측면
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="bg-slate-800/80 hover:bg-slate-700/80 backdrop-blur-sm border border-border/50"
+          onClick={() => setCameraView('back')}
+        >
+          <Camera className="w-4 h-4 mr-1" />
+          후면
+        </Button>
+      </div>
+
       {/* Overlay UI */}
       <div className="absolute bottom-4 left-4 text-slate-500 text-xs font-mono">
         INTERACTIVE MEASUREMENT GUIDE v1.0
