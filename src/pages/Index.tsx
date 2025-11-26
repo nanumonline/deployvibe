@@ -9,6 +9,7 @@ import { User, Building2, Phone } from 'lucide-react';
 const Index = () => {
   const [selectedOfficer, setSelectedOfficer] = useState(mockOfficers[0]);
   const [focusedBodyPart, setFocusedBodyPart] = useState<string | null>(null);
+  const [errorBodyPart, setErrorBodyPart] = useState<string | null>(null);
 
   return (
     <div className="min-h-screen bg-background">
@@ -81,7 +82,7 @@ const Index = () => {
                   )}
                 </div>
                 <div className="h-[400px] w-full">
-                  <BodyModel3D highlightedPart={focusedBodyPart} />
+                  <BodyModel3D highlightedPart={focusedBodyPart} errorPart={errorBodyPart} />
                 </div>
                 <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
                   마우스로 회전 • 스크롤로 확대/축소
@@ -165,6 +166,7 @@ const Index = () => {
             <MeasurementForm 
               officer={selectedOfficer} 
               onFocusChange={setFocusedBodyPart}
+              onErrorChange={setErrorBodyPart}
             />
           </div>
         </div>

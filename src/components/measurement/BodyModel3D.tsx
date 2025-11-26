@@ -5,30 +5,50 @@ import * as THREE from 'three';
 
 interface BodyModel3DProps {
   highlightedPart: string | null;
+  errorPart?: string | null;
 }
 
 function BodyPart({ 
   position, 
   scale, 
-  isHighlighted 
+  isHighlighted,
+  isError
 }: { 
   position: [number, number, number]; 
   scale: [number, number, number]; 
   isHighlighted: boolean;
+  isError: boolean;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
-    if (meshRef.current && isHighlighted) {
-      // Subtle pulsing effect when highlighted
-      const pulse = Math.sin(state.clock.elapsedTime * 3) * 0.05 + 1;
-      meshRef.current.scale.setScalar(pulse);
-    } else if (meshRef.current) {
-      meshRef.current.scale.set(1, 1, 1);
+    if (meshRef.current) {
+      if (isError) {
+        // Aggressive flash effect for errors
+        const flash = Math.sin(state.clock.elapsedTime * 8) * 0.15 + 1.1;
+        meshRef.current.scale.setScalar(flash);
+      } else if (isHighlighted) {
+        // Subtle pulsing effect when highlighted
+        const pulse = Math.sin(state.clock.elapsedTime * 3) * 0.05 + 1;
+        meshRef.current.scale.setScalar(pulse);
+      } else {
+        meshRef.current.scale.set(1, 1, 1);
+      }
     }
   });
 
   const material = useMemo(() => {
+    if (isError) {
+      return (
+        <meshStandardMaterial
+          color="#ef4444"
+          emissive="#dc2626"
+          emissiveIntensity={1.2}
+          metalness={0.5}
+          roughness={0.3}
+        />
+      );
+    }
     if (isHighlighted) {
       return (
         <meshStandardMaterial
@@ -49,7 +69,7 @@ function BodyPart({
         roughness={0.8}
       />
     );
-  }, [isHighlighted]);
+  }, [isHighlighted, isError]);
 
   return (
     <mesh ref={meshRef} position={position} scale={scale} castShadow receiveShadow>
@@ -59,7 +79,7 @@ function BodyPart({
   );
 }
 
-function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
+function HumanBody({ highlightedPart, errorPart }: { highlightedPart: string | null; errorPart?: string | null }) {
   const groupRef = useRef<THREE.Group>(null);
 
   // Subtle auto-rotation when no part is highlighted
@@ -76,6 +96,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0, 1.6, 0]}
         scale={[0.3, 0.35, 0.25]}
         isHighlighted={highlightedPart === 'neck'}
+        isError={errorPart === 'neck'}
       />
 
       {/* Neck */}
@@ -83,6 +104,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0, 1.3, 0]}
         scale={[0.15, 0.15, 0.15]}
         isHighlighted={highlightedPart === 'neck'}
+        isError={errorPart === 'neck'}
       />
 
       {/* Shoulders */}
@@ -90,6 +112,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0, 1.15, 0]}
         scale={[0.8, 0.15, 0.3]}
         isHighlighted={highlightedPart === 'shoulder'}
+        isError={errorPart === 'shoulder'}
       />
 
       {/* Chest/Torso Upper */}
@@ -97,6 +120,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0, 0.8, 0]}
         scale={[0.5, 0.4, 0.25]}
         isHighlighted={highlightedPart === 'chest'}
+        isError={errorPart === 'chest'}
       />
 
       {/* Waist/Torso Middle */}
@@ -104,6 +128,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0, 0.4, 0]}
         scale={[0.45, 0.3, 0.25]}
         isHighlighted={highlightedPart === 'waist'}
+        isError={errorPart === 'waist'}
       />
 
       {/* Hip/Torso Lower */}
@@ -111,6 +136,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0, 0.05, 0]}
         scale={[0.5, 0.25, 0.3]}
         isHighlighted={highlightedPart === 'hip'}
+        isError={errorPart === 'hip'}
       />
 
       {/* Left Arm Upper */}
@@ -118,6 +144,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[-0.5, 0.9, 0]}
         scale={[0.12, 0.4, 0.12]}
         isHighlighted={highlightedPart === 'armLength'}
+        isError={errorPart === 'armLength'}
       />
 
       {/* Left Arm Lower */}
@@ -125,6 +152,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[-0.5, 0.4, 0]}
         scale={[0.1, 0.4, 0.1]}
         isHighlighted={highlightedPart === 'armLength'}
+        isError={errorPart === 'armLength'}
       />
 
       {/* Right Arm Upper */}
@@ -132,6 +160,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0.5, 0.9, 0]}
         scale={[0.12, 0.4, 0.12]}
         isHighlighted={highlightedPart === 'armLength'}
+        isError={errorPart === 'armLength'}
       />
 
       {/* Right Arm Lower */}
@@ -139,6 +168,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0.5, 0.4, 0]}
         scale={[0.1, 0.4, 0.1]}
         isHighlighted={highlightedPart === 'armLength'}
+        isError={errorPart === 'armLength'}
       />
 
       {/* Left Leg Upper */}
@@ -146,6 +176,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[-0.15, -0.4, 0]}
         scale={[0.15, 0.5, 0.15]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
+        isError={errorPart === 'legLength' || errorPart === 'height'}
       />
 
       {/* Left Leg Lower */}
@@ -153,6 +184,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[-0.15, -1, 0]}
         scale={[0.13, 0.5, 0.13]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
+        isError={errorPart === 'legLength' || errorPart === 'height'}
       />
 
       {/* Right Leg Upper */}
@@ -160,6 +192,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0.15, -0.4, 0]}
         scale={[0.15, 0.5, 0.15]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
+        isError={errorPart === 'legLength' || errorPart === 'height'}
       />
 
       {/* Right Leg Lower */}
@@ -167,6 +200,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
         position={[0.15, -1, 0]}
         scale={[0.13, 0.5, 0.13]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
+        isError={errorPart === 'legLength' || errorPart === 'height'}
       />
 
       {/* Full body highlight for weight */}
@@ -188,7 +222,7 @@ function HumanBody({ highlightedPart }: { highlightedPart: string | null }) {
   );
 }
 
-export default function BodyModel3D({ highlightedPart }: BodyModel3DProps) {
+export default function BodyModel3D({ highlightedPart, errorPart }: BodyModel3DProps) {
   return (
     <div className="w-full h-full rounded-lg overflow-hidden bg-gradient-to-b from-card/50 to-background/50 border border-border/30">
       <Canvas
@@ -211,7 +245,7 @@ export default function BodyModel3D({ highlightedPart }: BodyModel3DProps) {
         <pointLight position={[0, 0, -5]} intensity={0.5} color="#60a5fa" />
 
         {/* 3D Body Model */}
-        <HumanBody highlightedPart={highlightedPart} />
+        <HumanBody highlightedPart={highlightedPart} errorPart={errorPart} />
 
         {/* Environment Reflection */}
         <Environment preset="city" />
