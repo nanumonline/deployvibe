@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, forwardRef, useImperativeHandle, useRef } from 'react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -83,11 +83,37 @@ interface MeasurementFormProps {
   }) => void;
 }
 
-export default function MeasurementForm({ officer, onFocusChange, onErrorChange, onMeasurementChange }: MeasurementFormProps) {
+export interface MeasurementFormRef {
+  focusField: (fieldName: string) => void;
+}
+
+const MeasurementForm = forwardRef<MeasurementFormRef, MeasurementFormProps>(
+  ({ officer, onFocusChange, onErrorChange, onMeasurementChange }, ref) => {
   const [loading, setLoading] = useState(false);
   const [bodyMeasurements, setBodyMeasurements] = useState<BodyMeasurements>({});
   const [uniformSizes, setUniformSizes] = useState<UniformSizes>({});
   const [errorField, setErrorField] = useState<string | null>(null);
+
+  // Refs for input fields
+  const inputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+
+  // Expose focusField method to parent
+  useImperativeHandle(ref, () => ({
+    focusField: (fieldName: string) => {
+      const inputElement = document.getElementById(fieldName) as HTMLInputElement;
+      if (inputElement) {
+        inputElement.focus();
+        inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        onFocusChange?.(fieldName);
+        
+        // Add a brief highlight effect
+        inputElement.classList.add('ring-2', 'ring-primary');
+        setTimeout(() => {
+          inputElement.classList.remove('ring-2', 'ring-primary');
+        }, 2000);
+      }
+    }
+  }));
 
   const {
     register,
@@ -526,4 +552,8 @@ export default function MeasurementForm({ officer, onFocusChange, onErrorChange,
       </form>
     </div>
   );
-}
+});
+
+MeasurementForm.displayName = 'MeasurementForm';
+
+export default MeasurementForm;

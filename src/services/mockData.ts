@@ -54,6 +54,70 @@ export const mockOfficers: Officer[] = [
   },
 ];
 
+// Mock measurement history data for chart visualization
+export const mockMeasurementHistory = {
+  1001: [ // 김경찰 officer
+    {
+      date: '2024-09',
+      height: 175,
+      weight: 75,
+      chest: 98,
+      waist: 86,
+      hip: 96,
+    },
+    {
+      date: '2024-11',
+      height: 175,
+      weight: 73,
+      chest: 97,
+      waist: 84,
+      hip: 95,
+    },
+    {
+      date: '2025-01',
+      height: 175,
+      weight: 71,
+      chest: 96,
+      waist: 82,
+      hip: 94,
+    },
+    {
+      date: '2025-03',
+      height: 175,
+      weight: 72,
+      chest: 97,
+      waist: 83,
+      hip: 95,
+    },
+  ],
+  1002: [ // 박형사 officer
+    {
+      date: '2024-09',
+      height: 178,
+      weight: 80,
+      chest: 102,
+      waist: 88,
+      hip: 98,
+    },
+    {
+      date: '2024-11',
+      height: 178,
+      weight: 82,
+      chest: 103,
+      waist: 90,
+      hip: 99,
+    },
+    {
+      date: '2025-01',
+      height: 178,
+      weight: 81,
+      chest: 102,
+      waist: 89,
+      hip: 98,
+    },
+  ],
+};
+
 export const mockUniformItems: UniformItem[] = [
   {
     id: 1,
