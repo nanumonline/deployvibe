@@ -1,0 +1,119 @@
+import { Station, Officer, UniformItem, CodeMaster } from '@/types';
+
+export const mockStations: Station[] = [
+  {
+    id: 1,
+    name: '서울중부경찰서',
+    code: 'SJB001',
+    region: '서울',
+    contactName: '홍길동',
+    contactPhone: '02-123-4567',
+    address: '서울시 중구',
+    createdAt: '2025-01-01T10:00:00Z',
+    updatedAt: '2025-02-01T11:00:00Z',
+  },
+  {
+    id: 2,
+    name: '서울강남경찰서',
+    code: 'SGN001',
+    region: '서울',
+    contactName: '김영희',
+    contactPhone: '02-234-5678',
+    address: '서울시 강남구',
+    createdAt: '2025-01-01T10:00:00Z',
+    updatedAt: '2025-02-01T11:00:00Z',
+  },
+];
+
+export const mockOfficers: Officer[] = [
+  {
+    id: 1001,
+    name: '김경찰',
+    rank: '경위',
+    gender: 'M',
+    stationId: 1,
+    stationName: '서울중부경찰서',
+    department: '생활안전과',
+    phone: '010-1234-5678',
+    lastMeasurementAt: '2025-03-01',
+    lastOrderAt: '2025-03-10',
+    createdAt: '2025-01-01T10:00:00Z',
+    updatedAt: '2025-03-01T10:00:00Z',
+  },
+  {
+    id: 1002,
+    name: '박형사',
+    rank: '경사',
+    gender: 'M',
+    stationId: 1,
+    stationName: '서울중부경찰서',
+    department: '형사과',
+    phone: '010-2345-6789',
+    createdAt: '2025-01-01T10:00:00Z',
+    updatedAt: '2025-03-01T10:00:00Z',
+  },
+];
+
+export const mockUniformItems: UniformItem[] = [
+  {
+    id: 1,
+    code: 'JACKET_W',
+    name: '동계 점퍼',
+    category: '상의',
+    basePrice: 150000,
+    active: true,
+    availableSizes: ['90', '95', '100', '105', '110', '115'],
+  },
+  {
+    id: 2,
+    code: 'JACKET_S',
+    name: '하계 점퍼',
+    category: '상의',
+    basePrice: 120000,
+    active: true,
+    availableSizes: ['90', '95', '100', '105', '110', '115'],
+  },
+  {
+    id: 3,
+    code: 'PANTS',
+    name: '바지',
+    category: '하의',
+    basePrice: 80000,
+    active: true,
+    availableSizes: ['28', '30', '32', '34', '36', '38'],
+  },
+  {
+    id: 4,
+    code: 'SHIRT_S',
+    name: '하계 셔츠',
+    category: '셔츠',
+    basePrice: 60000,
+    active: true,
+    availableSizes: ['95', '100', '105', '110'],
+  },
+  {
+    id: 5,
+    code: 'SHIRT_W',
+    name: '동계 셔츠',
+    category: '셔츠',
+    basePrice: 70000,
+    active: true,
+    availableSizes: ['95', '100', '105', '110'],
+  },
+];
+
+export const mockRanks: CodeMaster[] = [
+  { id: 1, type: 'RANK', code: 'COMMISSIONER', name: '총경', sortOrder: 1, active: true },
+  { id: 2, type: 'RANK', code: 'SUPERINTENDENT', name: '경정', sortOrder: 2, active: true },
+  { id: 3, type: 'RANK', code: 'INSPECTOR', name: '경감', sortOrder: 3, active: true },
+  { id: 4, type: 'RANK', code: 'LIEUTENANT', name: '경위', sortOrder: 4, active: true },
+  { id: 5, type: 'RANK', code: 'SERGEANT', name: '경사', sortOrder: 5, active: true },
+  { id: 6, type: 'RANK', code: 'CORPORAL', name: '경장', sortOrder: 6, active: true },
+];
+
+export const mockDepartments: CodeMaster[] = [
+  { id: 11, type: 'DEPARTMENT', code: 'PUBLIC_SAFETY', name: '생활안전과', sortOrder: 1, active: true },
+  { id: 12, type: 'DEPARTMENT', code: 'CRIMINAL', name: '형사과', sortOrder: 2, active: true },
+  { id: 13, type: 'DEPARTMENT', code: 'TRAFFIC', name: '교통과', sortOrder: 3, active: true },
+  { id: 14, type: 'DEPARTMENT', code: 'INTELLIGENCE', name: '정보과', sortOrder: 4, active: true },
+];

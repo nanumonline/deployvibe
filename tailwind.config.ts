@@ -57,6 +57,13 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        status: {
+          pending: "hsl(var(--status-pending))",
+          inProgress: "hsl(var(--status-in-progress))",
+          shipped: "hsl(var(--status-shipped))",
+          completed: "hsl(var(--status-completed))",
+          onHold: "hsl(var(--status-on-hold))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
