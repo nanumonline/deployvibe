@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import MeasurementForm from '@/components/measurement/MeasurementForm';
 import BodyModel3D from '@/components/measurement/BodyModel3D';
+import { MeasurementGuideTooltip } from '@/components/measurement/MeasurementGuide';
 import { mockOfficers } from '@/services/mockData';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { User, Building2, Phone } from 'lucide-react';
+import { User, Building2, Phone, BookOpen } from 'lucide-react';
 
 const Index = () => {
   const [selectedOfficer, setSelectedOfficer] = useState(mockOfficers[0]);
   const [focusedBodyPart, setFocusedBodyPart] = useState<string | null>(null);
   const [errorBodyPart, setErrorBodyPart] = useState<string | null>(null);
+  const [guideMode, setGuideMode] = useState(false);
+  const [selectedGuidePart, setSelectedGuidePart] = useState<string | null>(null);
   const [measurements, setMeasurements] = useState<{
     height?: number;
     weight?: number;
@@ -20,6 +23,12 @@ const Index = () => {
     armLength?: number;
     legLength?: number;
   }>({});
+
+  const handlePartClick = (part: string) => {
+    if (guideMode) {
+      setSelectedGuidePart(part);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -77,41 +86,71 @@ const Index = () => {
                   <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                     3D 체형 시각화
                   </h3>
-                  {focusedBodyPart && (
-                    <span className="text-xs px-2 py-1 bg-primary/20 text-primary rounded border border-primary/30 animate-fade-in">
-                      {focusedBodyPart === 'height' && '키'}
-                      {focusedBodyPart === 'weight' && '몸무게'}
-                      {focusedBodyPart === 'chest' && '가슴둘레'}
-                      {focusedBodyPart === 'waist' && '허리둘레'}
-                      {focusedBodyPart === 'hip' && '엉덩이둘레'}
-                      {focusedBodyPart === 'shoulder' && '어깨너비'}
-                      {focusedBodyPart === 'armLength' && '팔길이'}
-                      {focusedBodyPart === 'legLength' && '다리길이'}
-                      {focusedBodyPart === 'neck' && '목둘레'}
-                    </span>
-                  )}
+                  <Button
+                    size="sm"
+                    variant={guideMode ? 'default' : 'outline'}
+                    onClick={() => {
+                      setGuideMode(!guideMode);
+                      setSelectedGuidePart(null);
+                    }}
+                    className={guideMode ? 'bg-primary text-primary-foreground shadow-gold' : ''}
+                  >
+                    <BookOpen className="h-4 w-4 mr-2" />
+                    {guideMode ? '가이드 모드 ON' : '측정 가이드'}
+                  </Button>
                 </div>
+                
+                {guideMode && !selectedGuidePart && (
+                  <div className="text-xs text-muted-foreground bg-primary/10 border border-primary/20 rounded p-3 animate-fade-in">
+                    💡 3D 모델의 신체 부위를 클릭하면 측정 방법을 확인할 수 있습니다
+                  </div>
+                )}
+
+                {focusedBodyPart && !guideMode && (
+                  <span className="text-xs px-2 py-1 bg-primary/20 text-primary rounded border border-primary/30 animate-fade-in block text-center">
+                    {focusedBodyPart === 'height' && '키'}
+                    {focusedBodyPart === 'weight' && '몸무게'}
+                    {focusedBodyPart === 'chest' && '가슴둘레'}
+                    {focusedBodyPart === 'waist' && '허리둘레'}
+                    {focusedBodyPart === 'hip' && '엉덩이둘레'}
+                    {focusedBodyPart === 'shoulder' && '어깨너비'}
+                    {focusedBodyPart === 'armLength' && '팔길이'}
+                    {focusedBodyPart === 'legLength' && '다리길이'}
+                    {focusedBodyPart === 'neck' && '목둘레'}
+                  </span>
+                )}
+
                 <div className="h-[400px] w-full">
                   <BodyModel3D 
                     highlightedPart={focusedBodyPart} 
                     errorPart={errorBodyPart}
                     measurements={measurements}
+                    guideMode={guideMode}
+                    onPartClick={handlePartClick}
                   />
                 </div>
-                {Object.keys(measurements).length > 0 && (
+                {Object.keys(measurements).length > 0 && !guideMode && (
                   <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
                     <span className="text-primary">●</span> 실시간 체형 반영 중
                   </div>
                 )}
-                <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
-                  마우스로 회전 • 스크롤로 확대/축소
-                </div>
               </div>
             </Card>
 
+            {/* Measurement Guide Tooltip */}
+            {selectedGuidePart && (
+              <div className="sticky top-[480px]">
+                <MeasurementGuideTooltip
+                  bodyPart={selectedGuidePart}
+                  onClose={() => setSelectedGuidePart(null)}
+                />
+              </div>
+            )}
+
             {/* Officer Profile Card */}
-            <Card className="glass-card p-8 sticky top-[480px]">
-              <div className="space-y-6">
+            {!selectedGuidePart && (
+              <Card className="glass-card p-8 sticky top-[480px]">
+                <div className="space-y-6">
                 {/* Profile Header */}
                 <div className="flex items-start gap-4">
                   <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center border border-primary/30">
@@ -178,6 +217,7 @@ const Index = () => {
                 )}
               </div>
             </Card>
+            )}
           </div>
 
           {/* Right Pane - Measurement Form */}

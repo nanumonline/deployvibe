@@ -16,20 +16,33 @@ interface BodyModel3DProps {
     armLength?: number;
     legLength?: number;
   };
+  guideMode?: boolean;
+  onPartClick?: (part: string) => void;
 }
 
 function BodyPart({ 
   position, 
   scale, 
   isHighlighted,
-  isError
+  isError,
+  isGuideMode,
+  partName,
+  onPartClick
 }: { 
   position: [number, number, number]; 
   scale: [number, number, number]; 
   isHighlighted: boolean;
   isError: boolean;
+  isGuideMode: boolean;
+  partName: string;
+  onPartClick?: (part: string) => void;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
+  const [hovered, setHovered] = React.useState(false);
+
+  React.useEffect(() => {
+    document.body.style.cursor = hovered && isGuideMode ? 'pointer' : 'auto';
+  }, [hovered, isGuideMode]);
 
   useFrame((state) => {
     if (meshRef.current) {
@@ -37,8 +50,8 @@ function BodyPart({
         // Aggressive flash effect for errors
         const flash = Math.sin(state.clock.elapsedTime * 8) * 0.15 + 1.1;
         meshRef.current.scale.setScalar(flash);
-      } else if (isHighlighted) {
-        // Subtle pulsing effect when highlighted
+      } else if (isHighlighted || (hovered && isGuideMode)) {
+        // Subtle pulsing effect when highlighted or hovered in guide mode
         const pulse = Math.sin(state.clock.elapsedTime * 3) * 0.05 + 1;
         meshRef.current.scale.setScalar(pulse);
       } else {
@@ -47,7 +60,7 @@ function BodyPart({
     }
   });
 
-  const material = useMemo(() => {
+  const material = React.useMemo(() => {
     if (isError) {
       return (
         <meshStandardMaterial
@@ -59,12 +72,12 @@ function BodyPart({
         />
       );
     }
-    if (isHighlighted) {
+    if (isHighlighted || (hovered && isGuideMode)) {
       return (
         <meshStandardMaterial
           color="#fbbf24"
           emissive="#fbbf24"
-          emissiveIntensity={0.8}
+          emissiveIntensity={hovered && isGuideMode ? 1.0 : 0.8}
           metalness={0.3}
           roughness={0.4}
         />
@@ -79,20 +92,34 @@ function BodyPart({
         roughness={0.8}
       />
     );
-  }, [isHighlighted, isError]);
+  }, [isHighlighted, isError, hovered, isGuideMode]);
 
   return (
-    <mesh ref={meshRef} position={position} scale={scale} castShadow receiveShadow>
+    <mesh 
+      ref={meshRef} 
+      position={position} 
+      scale={scale} 
+      castShadow 
+      receiveShadow
+      onClick={() => isGuideMode && onPartClick?.(partName)}
+      onPointerOver={() => isGuideMode && setHovered(true)}
+      onPointerOut={() => setHovered(false)}
+    >
       <boxGeometry />
       {material}
     </mesh>
   );
 }
 
+// Import React for useState
+import * as React from 'react';
+
 function HumanBody({ 
   highlightedPart, 
   errorPart,
-  measurements 
+  measurements,
+  guideMode,
+  onPartClick
 }: { 
   highlightedPart: string | null; 
   errorPart?: string | null;
@@ -106,6 +133,8 @@ function HumanBody({
     armLength?: number;
     legLength?: number;
   };
+  guideMode?: boolean;
+  onPartClick?: (part: string) => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
 
@@ -189,6 +218,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'neck'}
         isError={errorPart === 'neck'}
+        isGuideMode={!!guideMode}
+        partName="neck"
+        onPartClick={onPartClick}
       />
 
       {/* Neck - proportional to head */}
@@ -201,6 +233,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'neck'}
         isError={errorPart === 'neck'}
+        isGuideMode={!!guideMode}
+        partName="neck"
+        onPartClick={onPartClick}
       />
 
       {/* Shoulders - width scales with shoulder measurement */}
@@ -213,6 +248,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'shoulder'}
         isError={errorPart === 'shoulder'}
+        isGuideMode={!!guideMode}
+        partName="shoulder"
+        onPartClick={onPartClick}
       />
 
       {/* Chest/Torso Upper - scales with chest measurement */}
@@ -225,6 +263,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'chest'}
         isError={errorPart === 'chest'}
+        isGuideMode={!!guideMode}
+        partName="chest"
+        onPartClick={onPartClick}
       />
 
       {/* Waist/Torso Middle - scales with waist measurement */}
@@ -237,6 +278,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'waist'}
         isError={errorPart === 'waist'}
+        isGuideMode={!!guideMode}
+        partName="waist"
+        onPartClick={onPartClick}
       />
 
       {/* Hip/Torso Lower - scales with hip measurement */}
@@ -249,6 +293,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'hip'}
         isError={errorPart === 'hip'}
+        isGuideMode={!!guideMode}
+        partName="hip"
+        onPartClick={onPartClick}
       />
 
       {/* Left Arm Upper - scales with arm length and weight */}
@@ -261,6 +308,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
+        isGuideMode={!!guideMode}
+        partName="armLength"
+        onPartClick={onPartClick}
       />
 
       {/* Left Arm Lower */}
@@ -273,6 +323,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
+        isGuideMode={!!guideMode}
+        partName="armLength"
+        onPartClick={onPartClick}
       />
 
       {/* Right Arm Upper */}
@@ -285,6 +338,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
+        isGuideMode={!!guideMode}
+        partName="armLength"
+        onPartClick={onPartClick}
       />
 
       {/* Right Arm Lower */}
@@ -297,6 +353,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
+        isGuideMode={!!guideMode}
+        partName="armLength"
+        onPartClick={onPartClick}
       />
 
       {/* Left Leg Upper - scales with leg length */}
@@ -309,6 +368,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
+        isGuideMode={!!guideMode}
+        partName="legLength"
+        onPartClick={onPartClick}
       />
 
       {/* Left Leg Lower */}
@@ -321,6 +383,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
+        isGuideMode={!!guideMode}
+        partName="legLength"
+        onPartClick={onPartClick}
       />
 
       {/* Right Leg Upper */}
@@ -333,6 +398,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
+        isGuideMode={!!guideMode}
+        partName="height"
+        onPartClick={onPartClick}
       />
 
       {/* Right Leg Lower */}
@@ -345,6 +413,9 @@ function HumanBody({
         ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
+        isGuideMode={!!guideMode}
+        partName="height"
+        onPartClick={onPartClick}
       />
 
       {/* Full body highlight for weight */}
@@ -366,7 +437,7 @@ function HumanBody({
   );
 }
 
-export default function BodyModel3D({ highlightedPart, errorPart, measurements }: BodyModel3DProps) {
+export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick }: BodyModel3DProps) {
   return (
     <div className="w-full h-full rounded-lg overflow-hidden bg-gradient-to-b from-card/50 to-background/50 border border-border/30">
       <Canvas
@@ -393,6 +464,8 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements }
           highlightedPart={highlightedPart} 
           errorPart={errorPart}
           measurements={measurements}
+          guideMode={guideMode}
+          onPartClick={onPartClick}
         />
 
         {/* Environment Reflection */}
