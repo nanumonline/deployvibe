@@ -24,16 +24,43 @@ import { Ruler, Weight, User } from 'lucide-react';
 const measurementSchema = z.object({
   measuredAt: z.string().min(1, '체촌일자를 입력해주세요'),
   measuredBy: z.string().optional(),
-  height: z.number().min(100).max(220).optional(),
-  weight: z.number().min(30).max(150).optional(),
-  neck: z.number().min(20).max(50).optional(),
-  chest: z.number().min(60).max(150).optional(),
-  waist: z.number().min(50).max(150).optional(),
-  hip: z.number().min(60).max(150).optional(),
-  shoulder: z.number().min(30).max(70).optional(),
-  armLength: z.number().min(40).max(100).optional(),
-  legLength: z.number().min(60).max(120).optional(),
-  notes: z.string().optional(),
+  height: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(140, '키는 최소 140cm 이상이어야 합니다')
+    .max(220, '키는 최대 220cm 이하여야 합니다')
+    .optional(),
+  weight: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(40, '몸무게는 최소 40kg 이상이어야 합니다')
+    .max(150, '몸무게는 최대 150kg 이하여야 합니다')
+    .optional(),
+  neck: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(25, '목둘레는 최소 25cm 이상이어야 합니다')
+    .max(50, '목둘레는 최대 50cm 이하여야 합니다')
+    .optional(),
+  chest: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(70, '가슴둘레는 최소 70cm 이상이어야 합니다')
+    .max(150, '가슴둘레는 최대 150cm 이하여야 합니다')
+    .optional(),
+  waist: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(55, '허리둘레는 최소 55cm 이상이어야 합니다')
+    .max(150, '허리둘레는 최대 150cm 이하여야 합니다')
+    .optional(),
+  hip: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(70, '엉덩이둘레는 최소 70cm 이상이어야 합니다')
+    .max(150, '엉덩이둘레는 최대 150cm 이하여야 합니다')
+    .optional(),
+  shoulder: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(35, '어깨너비는 최소 35cm 이상이어야 합니다')
+    .max(65, '어깨너비는 최대 65cm 이하여야 합니다')
+    .optional(),
+  armLength: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(50, '팔길이는 최소 50cm 이상이어야 합니다')
+    .max(95, '팔길이는 최대 95cm 이하여야 합니다')
+    .optional(),
+  legLength: z.number({ invalid_type_error: '숫자를 입력해주세요' })
+    .min(65, '다리길이는 최소 65cm 이상이어야 합니다')
+    .max(120, '다리길이는 최대 120cm 이하여야 합니다')
+    .optional(),
+  notes: z.string().max(500, '메모는 최대 500자까지 입력 가능합니다').optional(),
 });
 
 type MeasurementFormData = z.infer<typeof measurementSchema>;
@@ -42,25 +69,53 @@ type MeasurementFormData = z.infer<typeof measurementSchema>;
 interface MeasurementFormProps {
   officer: Officer;
   onFocusChange?: (fieldName: string | null) => void;
+  onErrorChange?: (fieldName: string | null) => void;
 }
 
-export default function MeasurementForm({ officer, onFocusChange }: MeasurementFormProps) {
+export default function MeasurementForm({ officer, onFocusChange, onErrorChange }: MeasurementFormProps) {
   const [loading, setLoading] = useState(false);
   const [bodyMeasurements, setBodyMeasurements] = useState<BodyMeasurements>({});
   const [uniformSizes, setUniformSizes] = useState<UniformSizes>({});
+  const [errorField, setErrorField] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     watch,
     formState: { errors },
+    trigger,
   } = useForm<MeasurementFormData>({
     resolver: zodResolver(measurementSchema),
+    mode: 'onChange', // Enable real-time validation
     defaultValues: {
       measuredAt: new Date().toISOString().split('T')[0],
       measuredBy: '관리자',
     },
   });
+
+  // Handle error flash effect
+  const handleFieldError = (fieldName: string) => {
+    setErrorField(fieldName);
+    onErrorChange?.(fieldName);
+    
+    // Flash effect duration
+    setTimeout(() => {
+      setErrorField(null);
+      onErrorChange?.(null);
+    }, 1500);
+  };
+
+  // Real-time validation on blur
+  const handleBlurWithValidation = async (fieldName: keyof MeasurementFormData) => {
+    const isValid = await trigger(fieldName);
+    
+    if (!isValid && errors[fieldName]) {
+      handleFieldError(fieldName);
+      toast.error(errors[fieldName]?.message as string);
+    }
+    
+    onFocusChange?.(null);
+  };
 
   // 신체 치수 변경 감지
   const watchedHeight = watch('height');
@@ -164,129 +219,187 @@ export default function MeasurementForm({ officer, onFocusChange }: MeasurementF
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="height" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  키 (cm) *
+                  키 (cm) * <span className="text-xs text-muted-foreground/60">(140-220)</span>
                 </Label>
                 <Input
                   id="height"
                   type="number"
                   step="0.1"
                   {...register('height', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.height ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="175.0"
                   onFocus={() => onFocusChange?.('height')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('height')}
                 />
                 {errors.height && (
-                  <p className="text-sm text-destructive">{errors.height.message}</p>
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.height.message}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="weight" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  몸무게 (kg) *
+                  몸무게 (kg) * <span className="text-xs text-muted-foreground/60">(40-150)</span>
                 </Label>
                 <Input
                   id="weight"
                   type="number"
                   step="0.1"
                   {...register('weight', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.weight ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="72.0"
                   onFocus={() => onFocusChange?.('weight')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('weight')}
                 />
                 {errors.weight && (
-                  <p className="text-sm text-destructive">{errors.weight.message}</p>
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.weight.message}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="chest" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  가슴둘레 (cm) *
+                  가슴둘레 (cm) * <span className="text-xs text-muted-foreground/60">(70-150)</span>
                 </Label>
                 <Input
                   id="chest"
                   type="number"
                   step="0.1"
                   {...register('chest', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.chest ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="100.0"
                   onFocus={() => onFocusChange?.('chest')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('chest')}
                 />
+                {errors.chest && (
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.chest.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="waist" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  허리둘레 (cm) *
+                  허리둘레 (cm) * <span className="text-xs text-muted-foreground/60">(55-150)</span>
                 </Label>
                 <Input
                   id="waist"
                   type="number"
                   step="0.1"
                   {...register('waist', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.waist ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="85.0"
                   onFocus={() => onFocusChange?.('waist')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('waist')}
                 />
+                {errors.waist && (
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.waist.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="hip" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  엉덩이둘레 (cm)
+                  엉덩이둘레 (cm) <span className="text-xs text-muted-foreground/60">(70-150)</span>
                 </Label>
                 <Input
                   id="hip"
                   type="number"
                   step="0.1"
                   {...register('hip', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.hip ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="98.0"
                   onFocus={() => onFocusChange?.('hip')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('hip')}
                 />
+                {errors.hip && (
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.hip.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="shoulder" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  어깨너비 (cm)
+                  어깨너비 (cm) <span className="text-xs text-muted-foreground/60">(35-65)</span>
                 </Label>
                 <Input
                   id="shoulder"
                   type="number"
                   step="0.1"
                   {...register('shoulder', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.shoulder ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="48.0"
                   onFocus={() => onFocusChange?.('shoulder')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('shoulder')}
                 />
+                {errors.shoulder && (
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.shoulder.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="armLength" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  팔길이 (cm)
+                  팔길이 (cm) <span className="text-xs text-muted-foreground/60">(50-95)</span>
                 </Label>
                 <Input
                   id="armLength"
                   type="number"
                   step="0.1"
                   {...register('armLength', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.armLength ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="60.0"
                   onFocus={() => onFocusChange?.('armLength')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('armLength')}
                 />
+                {errors.armLength && (
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.armLength.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="legLength" className="text-muted-foreground text-xs uppercase tracking-wide">
-                  다리길이 (cm)
+                  다리길이 (cm) <span className="text-xs text-muted-foreground/60">(65-120)</span>
                 </Label>
                 <Input
                   id="legLength"
                   type="number"
                   step="0.1"
                   {...register('legLength', { valueAsNumber: true })}
-                  className="input-gold-focus measurement-value"
+                  className={`input-gold-focus measurement-value transition-all duration-300 ${
+                    errors.legLength ? 'border-destructive ring-2 ring-destructive/50 animate-pulse' : ''
+                  }`}
                   placeholder="100.0"
                   onFocus={() => onFocusChange?.('legLength')}
-                  onBlur={() => onFocusChange?.(null)}
+                  onBlur={() => handleBlurWithValidation('legLength')}
                 />
+                {errors.legLength && (
+                  <p className="text-sm text-destructive animate-fade-in flex items-center gap-1">
+                    <span className="text-lg">⚠️</span>
+                    {errors.legLength.message}
+                  </p>
+                )}
               </div>
             </div>
           </Card>
