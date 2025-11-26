@@ -1,4 +1,4 @@
-import { useRef, useMemo, useState } from 'react';
+import { useRef, useMemo, useState, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, Environment } from '@react-three/drei';
 import * as THREE from 'three';
@@ -20,6 +20,7 @@ interface BodyModel3DProps {
   };
   guideMode?: boolean;
   onPartClick?: (part: string) => void;
+  modelColor?: string;
 }
 
 function BodyPart({ 
@@ -29,7 +30,8 @@ function BodyPart({
   isError,
   isGuideMode,
   partName,
-  onPartClick
+  onPartClick,
+  baseColor
 }: { 
   position: [number, number, number]; 
   args: [number, number, number];
@@ -38,6 +40,7 @@ function BodyPart({
   isGuideMode: boolean;
   partName: string;
   onPartClick?: (part: string) => void;
+  baseColor: string;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
@@ -53,7 +56,7 @@ function BodyPart({
     } else if (isHighlighted || (hovered && isGuideMode)) {
       targetColor = new THREE.Color("#fbbf24"); // Matte gold
     } else {
-      targetColor = new THREE.Color("#475569"); // Slate-600
+      targetColor = new THREE.Color(baseColor);
     }
     
     // Smooth color transition
@@ -76,7 +79,7 @@ function BodyPart({
     >
       <boxGeometry args={args} />
       <meshStandardMaterial
-        color="#475569"
+        color={baseColor}
         emissive={isError ? "#dc2626" : isHighlighted ? "#fbbf24" : "#1e293b"}
         emissiveIntensity={isError ? 1.2 : isHighlighted ? 0.8 : 0.15}
         metalness={0.6}
@@ -92,7 +95,8 @@ function HumanBody({
   errorPart,
   measurements,
   guideMode,
-  onPartClick
+  onPartClick,
+  baseColor
 }: { 
   highlightedPart: string | null; 
   errorPart?: string | null;
@@ -108,11 +112,35 @@ function HumanBody({
   };
   guideMode?: boolean;
   onPartClick?: (part: string) => void;
+  baseColor: string;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const previousScaleRef = useRef({
+    height: 1,
+    weight: 1,
+    chest: 1,
+    waist: 1,
+    hip: 1,
+    shoulder: 1,
+    armLength: 1,
+    legLength: 1,
+    torsoDepth: 1,
+  });
+  const currentScaleRef = useRef({
+    height: 1,
+    weight: 1,
+    chest: 1,
+    waist: 1,
+    hip: 1,
+    shoulder: 1,
+    armLength: 1,
+    legLength: 1,
+    torsoDepth: 1,
+  });
+  const lerpFactorRef = useRef(0);
 
   // Calculate body proportions based on measurements
-  const bodyScale = useMemo(() => {
+  const targetBodyScale = useMemo(() => {
     // Base proportions (average adult male)
     const baseHeight = 175; // cm
     const baseWeight = 70; // kg
@@ -172,8 +200,37 @@ function HumanBody({
     };
   }, [measurements]);
 
-  // Subtle auto-rotation when no part is highlighted
+  // Update current scale when target changes, triggering smooth animation
+  useEffect(() => {
+    previousScaleRef.current = { ...currentScaleRef.current };
+    lerpFactorRef.current = 0;
+  }, [targetBodyScale]);
+
+  // Smooth scale animation with lerp
+  const [bodyScale, setBodyScale] = useState(targetBodyScale);
+
   useFrame(() => {
+    // Smooth transition to target scale
+    if (lerpFactorRef.current < 1) {
+      lerpFactorRef.current = Math.min(lerpFactorRef.current + 0.02, 1);
+      
+      const newScale = {
+        height: THREE.MathUtils.lerp(previousScaleRef.current.height, targetBodyScale.height, lerpFactorRef.current),
+        weight: THREE.MathUtils.lerp(previousScaleRef.current.weight, targetBodyScale.weight, lerpFactorRef.current),
+        chest: THREE.MathUtils.lerp(previousScaleRef.current.chest, targetBodyScale.chest, lerpFactorRef.current),
+        waist: THREE.MathUtils.lerp(previousScaleRef.current.waist, targetBodyScale.waist, lerpFactorRef.current),
+        hip: THREE.MathUtils.lerp(previousScaleRef.current.hip, targetBodyScale.hip, lerpFactorRef.current),
+        shoulder: THREE.MathUtils.lerp(previousScaleRef.current.shoulder, targetBodyScale.shoulder, lerpFactorRef.current),
+        armLength: THREE.MathUtils.lerp(previousScaleRef.current.armLength, targetBodyScale.armLength, lerpFactorRef.current),
+        legLength: THREE.MathUtils.lerp(previousScaleRef.current.legLength, targetBodyScale.legLength, lerpFactorRef.current),
+        torsoDepth: THREE.MathUtils.lerp(previousScaleRef.current.torsoDepth, targetBodyScale.torsoDepth, lerpFactorRef.current),
+      };
+      
+      currentScaleRef.current = newScale;
+      setBodyScale(newScale);
+    }
+
+    // Subtle auto-rotation when no part is highlighted
     if (groupRef.current && !highlightedPart) {
       groupRef.current.rotation.y += 0.002;
     }
@@ -193,7 +250,7 @@ function HumanBody({
           0.5 * bodyScale.torsoDepth * 0.95
         ]} />
         <meshStandardMaterial
-          color="#475569"
+          color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
           metalness={0.6}
@@ -214,6 +271,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="neck"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Chest/Torso Upper */}
@@ -229,6 +287,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="chest"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Waist/Torso Middle */}
@@ -244,6 +303,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="waist"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Hip */}
@@ -259,6 +319,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="hip"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Shoulders - Left */}
@@ -274,6 +335,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="shoulder"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Shoulders - Right */}
@@ -289,6 +351,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="shoulder"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Left Arm */}
@@ -304,6 +367,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="armLength"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Right Arm */}
@@ -319,6 +383,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="armLength"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Left Leg */}
@@ -334,6 +399,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="legLength"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Right Leg */}
@@ -349,6 +415,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="height"
         onPartClick={onPartClick}
+        baseColor={baseColor}
       />
 
       {/* Left Hand */}
@@ -363,7 +430,7 @@ function HumanBody({
           0.08 * bodyScale.torsoDepth * 0.9
         ]} />
         <meshStandardMaterial
-          color="#475569"
+          color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
           metalness={0.6}
@@ -383,7 +450,7 @@ function HumanBody({
           0.08 * bodyScale.torsoDepth * 0.9
         ]} />
         <meshStandardMaterial
-          color="#475569"
+          color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
           metalness={0.6}
@@ -403,7 +470,7 @@ function HumanBody({
           0.45 * bodyScale.torsoDepth * 0.9
         ]} />
         <meshStandardMaterial
-          color="#475569"
+          color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
           metalness={0.6}
@@ -423,7 +490,7 @@ function HumanBody({
           0.45 * bodyScale.torsoDepth * 0.9
         ]} />
         <meshStandardMaterial
-          color="#475569"
+          color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
           metalness={0.6}
@@ -434,7 +501,7 @@ function HumanBody({
   );
 }
 
-export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick }: BodyModel3DProps) {
+export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick, modelColor = "#475569" }: BodyModel3DProps) {
   const controlsRef = useRef<any>(null);
 
   // Camera preset positions
@@ -515,6 +582,7 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
           measurements={measurements}
           guideMode={guideMode}
           onPartClick={onPartClick}
+          baseColor={modelColor}
         />
 
         {/* Contact shadows for realism */}
