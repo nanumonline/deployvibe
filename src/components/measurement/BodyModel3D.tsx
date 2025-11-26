@@ -20,6 +20,7 @@ interface BodyModel3DProps {
   };
   guideMode?: boolean;
   onPartClick?: (part: string) => void;
+  onPartDoubleClick?: (part: string) => void;
   modelColor?: string;
 }
 
@@ -31,6 +32,7 @@ function BodyPart({
   isGuideMode,
   partName,
   onPartClick,
+  onPartDoubleClick,
   baseColor
 }: { 
   position: [number, number, number]; 
@@ -40,6 +42,7 @@ function BodyPart({
   isGuideMode: boolean;
   partName: string;
   onPartClick?: (part: string) => void;
+  onPartDoubleClick?: (part: string) => void;
   baseColor: string;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
@@ -74,6 +77,7 @@ function BodyPart({
       castShadow 
       receiveShadow
       onClick={() => isGuideMode && onPartClick?.(partName)}
+      onDoubleClick={() => !isGuideMode && onPartDoubleClick?.(partName)}
       onPointerOver={() => isGuideMode && setHovered(true)}
       onPointerOut={() => setHovered(false)}
     >
@@ -96,6 +100,7 @@ function HumanBody({
   measurements,
   guideMode,
   onPartClick,
+  onPartDoubleClick,
   baseColor
 }: { 
   highlightedPart: string | null; 
@@ -112,6 +117,7 @@ function HumanBody({
   };
   guideMode?: boolean;
   onPartClick?: (part: string) => void;
+  onPartDoubleClick?: (part: string) => void;
   baseColor: string;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -271,6 +277,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="neck"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -287,6 +294,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="chest"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -303,6 +311,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="waist"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -319,6 +328,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="hip"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -335,6 +345,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="shoulder"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -351,6 +362,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="shoulder"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -367,6 +379,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="armLength"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -383,6 +396,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="armLength"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -399,6 +413,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="legLength"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -415,6 +430,7 @@ function HumanBody({
         isGuideMode={!!guideMode}
         partName="height"
         onPartClick={onPartClick}
+        onPartDoubleClick={onPartDoubleClick}
         baseColor={baseColor}
       />
 
@@ -501,7 +517,7 @@ function HumanBody({
   );
 }
 
-export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick, modelColor = "#475569" }: BodyModel3DProps) {
+export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick, onPartDoubleClick, modelColor = "#475569" }: BodyModel3DProps) {
   const controlsRef = useRef<any>(null);
 
   // Camera preset positions
@@ -582,6 +598,7 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
           measurements={measurements}
           guideMode={guideMode}
           onPartClick={onPartClick}
+          onPartDoubleClick={onPartDoubleClick}
           baseColor={modelColor}
         />
 

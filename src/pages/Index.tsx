@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import MeasurementForm from '@/components/measurement/MeasurementForm';
+import { useState, useRef } from 'react';
+import MeasurementForm, { MeasurementFormRef } from '@/components/measurement/MeasurementForm';
+import MeasurementHistory from '@/components/measurement/MeasurementHistory';
 import BodyModel3D from '@/components/measurement/BodyModel3D';
 import { MeasurementGuideTooltip } from '@/components/measurement/MeasurementGuide';
-import { mockOfficers } from '@/services/mockData';
+import { mockOfficers, mockMeasurementHistory } from '@/services/mockData';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -25,6 +26,7 @@ const Index = () => {
     legLength?: number;
   }>({});
   const [modelColor, setModelColor] = useState("#475569");
+  const measurementFormRef = useRef<MeasurementFormRef>(null);
 
   const colorPresets = [
     { name: "Slate Grey", color: "#475569" },
@@ -38,6 +40,12 @@ const Index = () => {
   const handlePartClick = (part: string) => {
     if (guideMode) {
       setSelectedGuidePart(part);
+    }
+  };
+
+  const handlePartDoubleClick = (part: string) => {
+    if (!guideMode && measurementFormRef.current) {
+      measurementFormRef.current.focusField(part);
     }
   };
 
@@ -175,12 +183,14 @@ const Index = () => {
                     measurements={measurements}
                     guideMode={guideMode}
                     onPartClick={handlePartClick}
+                    onPartDoubleClick={handlePartDoubleClick}
                     modelColor={modelColor}
                   />
                 </div>
                 {Object.keys(measurements).length > 0 && !guideMode && (
                   <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
-                    <span className="text-primary">●</span> 실시간 체형 반영 중
+                    <span className="text-primary">●</span> 실시간 체형 반영 중 
+                    <span className="ml-2 text-amber-400">💡 더블클릭으로 입력필드 이동</span>
                   </div>
                 )}
               </div>
@@ -196,8 +206,18 @@ const Index = () => {
               </div>
             )}
 
+            {/* Measurement History Chart */}
+            {!selectedGuidePart && mockMeasurementHistory[selectedOfficer.id] && (
+              <div className="sticky top-[480px]">
+                <MeasurementHistory 
+                  data={mockMeasurementHistory[selectedOfficer.id]}
+                  officerName={selectedOfficer.name}
+                />
+              </div>
+            )}
+
             {/* Officer Profile Card */}
-            {!selectedGuidePart && (
+            {!selectedGuidePart && !mockMeasurementHistory[selectedOfficer.id] && (
               <Card className="glass-card p-8 sticky top-[480px]">
                 <div className="space-y-6">
                 {/* Profile Header */}
@@ -272,6 +292,7 @@ const Index = () => {
           {/* Right Pane - Measurement Form */}
           <div className="lg:col-span-3">
             <MeasurementForm 
+              ref={measurementFormRef}
               officer={selectedOfficer} 
               onFocusChange={setFocusedBodyPart}
               onErrorChange={setErrorBodyPart}
