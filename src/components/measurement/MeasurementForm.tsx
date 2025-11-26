@@ -115,78 +115,61 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
 
   return (
     <div className="space-y-6">
-      {/* 인원 요약 카드 */}
-      <Card className="p-6 bg-card border-border shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <User className="h-5 w-5 text-muted-foreground" />
-              <h2 className="text-2xl font-bold text-foreground">{officer.name}</h2>
-              <span className="text-sm px-2 py-1 bg-primary/10 text-primary rounded">
-                {officer.rank}
-              </span>
-            </div>
-            <div className="flex gap-4 text-sm text-muted-foreground">
-              <span>{officer.stationName}</span>
-              <span>•</span>
-              <span>{officer.department}</span>
-              <span>•</span>
-              <span>{officer.phone}</span>
-            </div>
-          </div>
-          <div className="text-right text-sm text-muted-foreground">
-            {officer.lastMeasurementAt && (
-              <p>최근 체촌: {officer.lastMeasurementAt}</p>
-            )}
-            {officer.lastOrderAt && <p>최근 발주: {officer.lastOrderAt}</p>}
-          </div>
-        </div>
-      </Card>
-
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* 체촌 기본 정보 */}
-        <Card className="p-6 border-border">
-          <h3 className="text-lg font-semibold mb-4 text-foreground">체촌 기본 정보</h3>
-          <div className="grid grid-cols-3 gap-4">
+        <Card className="glass-card p-6 glass-card-hover">
+          <h3 className="text-lg font-semibold mb-4 text-foreground flex items-center gap-2">
+            <div className="w-1 h-5 bg-primary rounded-full"></div>
+            체촌 기본 정보
+          </h3>
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="measuredAt">체촌일자 *</Label>
+              <Label htmlFor="measuredAt" className="text-muted-foreground text-xs uppercase tracking-wide">
+                체촌일자 *
+              </Label>
               <Input
                 id="measuredAt"
                 type="date"
                 {...register('measuredAt')}
-                className="bg-background border-input"
+                className="input-gold-focus font-mono"
               />
               {errors.measuredAt && (
                 <p className="text-sm text-destructive">{errors.measuredAt.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="measuredBy">체촌자</Label>
+              <Label htmlFor="measuredBy" className="text-muted-foreground text-xs uppercase tracking-wide">
+                체촌자
+              </Label>
               <Input
                 id="measuredBy"
                 {...register('measuredBy')}
-                className="bg-background border-input"
+                className="input-gold-focus"
               />
             </div>
           </div>
         </Card>
 
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           {/* 신체 치수 입력 */}
-          <Card className="p-6 border-border">
-            <div className="flex items-center gap-2 mb-4">
-              <Ruler className="h-5 w-5 text-primary" />
+          <Card className="glass-card p-6 glass-card-hover">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-primary/10 border border-primary/30">
+                <Ruler className="h-5 w-5 text-primary" />
+              </div>
               <h3 className="text-lg font-semibold text-foreground">신체 치수</h3>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="height">키 (cm) *</Label>
+                <Label htmlFor="height" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  키 (cm) *
+                </Label>
                 <Input
                   id="height"
                   type="number"
                   step="0.1"
                   {...register('height', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="175.0"
                 />
                 {errors.height && (
@@ -194,13 +177,15 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="weight">몸무게 (kg) *</Label>
+                <Label htmlFor="weight" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  몸무게 (kg) *
+                </Label>
                 <Input
                   id="weight"
                   type="number"
                   step="0.1"
                   {...register('weight', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="72.0"
                 />
                 {errors.weight && (
@@ -208,68 +193,80 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="chest">가슴둘레 (cm) *</Label>
+                <Label htmlFor="chest" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  가슴둘레 (cm) *
+                </Label>
                 <Input
                   id="chest"
                   type="number"
                   step="0.1"
                   {...register('chest', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="100.0"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="waist">허리둘레 (cm) *</Label>
+                <Label htmlFor="waist" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  허리둘레 (cm) *
+                </Label>
                 <Input
                   id="waist"
                   type="number"
                   step="0.1"
                   {...register('waist', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="85.0"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="hip">엉덩이둘레 (cm)</Label>
+                <Label htmlFor="hip" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  엉덩이둘레 (cm)
+                </Label>
                 <Input
                   id="hip"
                   type="number"
                   step="0.1"
                   {...register('hip', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="98.0"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="shoulder">어깨너비 (cm)</Label>
+                <Label htmlFor="shoulder" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  어깨너비 (cm)
+                </Label>
                 <Input
                   id="shoulder"
                   type="number"
                   step="0.1"
                   {...register('shoulder', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="48.0"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="armLength">팔길이 (cm)</Label>
+                <Label htmlFor="armLength" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  팔길이 (cm)
+                </Label>
                 <Input
                   id="armLength"
                   type="number"
                   step="0.1"
                   {...register('armLength', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="60.0"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="legLength">다리길이 (cm)</Label>
+                <Label htmlFor="legLength" className="text-muted-foreground text-xs uppercase tracking-wide">
+                  다리길이 (cm)
+                </Label>
                 <Input
                   id="legLength"
                   type="number"
                   step="0.1"
                   {...register('legLength', { valueAsNumber: true })}
-                  className="bg-background border-input"
+                  className="input-gold-focus measurement-value"
                   placeholder="100.0"
                 />
               </div>
@@ -277,9 +274,11 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
           </Card>
 
           {/* 제복 사이즈 선택 */}
-          <Card className="p-6 border-border">
-            <div className="flex items-center gap-2 mb-4">
-              <Weight className="h-5 w-5 text-accent" />
+          <Card className="glass-card p-6 glass-card-hover">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-accent/10 border border-accent/30">
+                <Weight className="h-5 w-5 text-accent" />
+              </div>
               <h3 className="text-lg font-semibold text-foreground">제복 사이즈</h3>
             </div>
             <div className="space-y-4">
@@ -287,11 +286,11 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                 const recommendation = getRecommendedSize(item);
                 return (
                   <div key={item.id} className="space-y-2">
-                    <Label htmlFor={`size-${item.code}`}>
-                      {item.name}
+                    <Label htmlFor={`size-${item.code}`} className="text-muted-foreground text-xs uppercase tracking-wide flex items-center justify-between">
+                      <span>{item.name}</span>
                       {recommendation && (
-                        <span className="ml-2 text-xs text-accent">
-                          추천: {recommendation.size} ({recommendation.reason})
+                        <span className="text-xs text-primary font-medium px-2 py-1 bg-primary/10 rounded border border-primary/20">
+                          추천: {recommendation.size}
                         </span>
                       )}
                     </Label>
@@ -304,14 +303,14 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                         }))
                       }
                     >
-                      <SelectTrigger id={`size-${item.code}`} className="bg-background border-input">
+                      <SelectTrigger id={`size-${item.code}`} className="input-gold-focus font-mono font-bold">
                         <SelectValue placeholder="사이즈 선택" />
                       </SelectTrigger>
                       <SelectContent>
                         {item.availableSizes?.map((size) => (
-                          <SelectItem key={size} value={size}>
+                          <SelectItem key={size} value={size} className="font-mono">
                             {size}
-                            {recommendation?.size === size && ' (추천)'}
+                            {recommendation?.size === size && ' ⭐ 추천'}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -324,24 +323,34 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
         </div>
 
         {/* 메모 */}
-        <Card className="p-6 border-border">
-          <Label htmlFor="notes">메모</Label>
+        <Card className="glass-card p-6 glass-card-hover">
+          <Label htmlFor="notes" className="text-muted-foreground text-xs uppercase tracking-wide">
+            메모
+          </Label>
           <Textarea
             id="notes"
             {...register('notes')}
-            placeholder="특이사항이나 요청사항을 입력하세요"
-            className="mt-2 bg-background border-input"
+            placeholder="특이사항이나 요청사항을 입력하세요..."
+            className="mt-2 input-gold-focus min-h-[100px]"
             rows={3}
           />
         </Card>
 
         {/* 액션 버튼 */}
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline">
+        <div className="flex justify-end gap-3 pt-4">
+          <Button 
+            type="button" 
+            variant="outline"
+            className="border-border/50 hover:border-muted-foreground/50 hover:bg-secondary/50"
+          >
             임시 저장
           </Button>
-          <Button type="submit" disabled={loading}>
-            {loading ? '저장 중...' : '저장'}
+          <Button 
+            type="submit" 
+            disabled={loading}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-gold font-semibold px-8"
+          >
+            {loading ? '저장 중...' : '저장 & 완료'}
           </Button>
         </div>
       </form>
