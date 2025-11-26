@@ -38,11 +38,13 @@ const measurementSchema = z.object({
 
 type MeasurementFormData = z.infer<typeof measurementSchema>;
 
+
 interface MeasurementFormProps {
   officer: Officer;
+  onFocusChange?: (fieldName: string | null) => void;
 }
 
-export default function MeasurementForm({ officer }: MeasurementFormProps) {
+export default function MeasurementForm({ officer, onFocusChange }: MeasurementFormProps) {
   const [loading, setLoading] = useState(false);
   const [bodyMeasurements, setBodyMeasurements] = useState<BodyMeasurements>({});
   const [uniformSizes, setUniformSizes] = useState<UniformSizes>({});
@@ -171,6 +173,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('height', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="175.0"
+                  onFocus={() => onFocusChange?.('height')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
                 {errors.height && (
                   <p className="text-sm text-destructive">{errors.height.message}</p>
@@ -187,6 +191,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('weight', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="72.0"
+                  onFocus={() => onFocusChange?.('weight')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
                 {errors.weight && (
                   <p className="text-sm text-destructive">{errors.weight.message}</p>
@@ -203,6 +209,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('chest', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="100.0"
+                  onFocus={() => onFocusChange?.('chest')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
               </div>
               <div className="space-y-2">
@@ -216,6 +224,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('waist', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="85.0"
+                  onFocus={() => onFocusChange?.('waist')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
               </div>
               <div className="space-y-2">
@@ -229,6 +239,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('hip', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="98.0"
+                  onFocus={() => onFocusChange?.('hip')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
               </div>
               <div className="space-y-2">
@@ -242,6 +254,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('shoulder', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="48.0"
+                  onFocus={() => onFocusChange?.('shoulder')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
               </div>
               <div className="space-y-2">
@@ -255,6 +269,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('armLength', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="60.0"
+                  onFocus={() => onFocusChange?.('armLength')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
               </div>
               <div className="space-y-2">
@@ -268,6 +284,8 @@ export default function MeasurementForm({ officer }: MeasurementFormProps) {
                   {...register('legLength', { valueAsNumber: true })}
                   className="input-gold-focus measurement-value"
                   placeholder="100.0"
+                  onFocus={() => onFocusChange?.('legLength')}
+                  onBlur={() => onFocusChange?.(null)}
                 />
               </div>
             </div>

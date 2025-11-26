@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import MeasurementForm from '@/components/measurement/MeasurementForm';
+import BodyModel3D from '@/components/measurement/BodyModel3D';
 import { mockOfficers } from '@/services/mockData';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { User, Building2, Phone } from 'lucide-react';
 
 const Index = () => {
   const [selectedOfficer, setSelectedOfficer] = useState(mockOfficers[0]);
+  const [focusedBodyPart, setFocusedBodyPart] = useState<string | null>(null);
 
   return (
     <div className="min-h-screen bg-background">
@@ -57,8 +59,38 @@ const Index = () => {
               </div>
             </Card>
 
+            {/* 3D Body Model Visualizer */}
+            <Card className="glass-card p-6 sticky top-24">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                    3D 체형 시각화
+                  </h3>
+                  {focusedBodyPart && (
+                    <span className="text-xs px-2 py-1 bg-primary/20 text-primary rounded border border-primary/30 animate-fade-in">
+                      {focusedBodyPart === 'height' && '키'}
+                      {focusedBodyPart === 'weight' && '몸무게'}
+                      {focusedBodyPart === 'chest' && '가슴둘레'}
+                      {focusedBodyPart === 'waist' && '허리둘레'}
+                      {focusedBodyPart === 'hip' && '엉덩이둘레'}
+                      {focusedBodyPart === 'shoulder' && '어깨너비'}
+                      {focusedBodyPart === 'armLength' && '팔길이'}
+                      {focusedBodyPart === 'legLength' && '다리길이'}
+                      {focusedBodyPart === 'neck' && '목둘레'}
+                    </span>
+                  )}
+                </div>
+                <div className="h-[400px] w-full">
+                  <BodyModel3D highlightedPart={focusedBodyPart} />
+                </div>
+                <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
+                  마우스로 회전 • 스크롤로 확대/축소
+                </div>
+              </div>
+            </Card>
+
             {/* Officer Profile Card */}
-            <Card className="glass-card p-8 sticky top-24">
+            <Card className="glass-card p-8 sticky top-[480px]">
               <div className="space-y-6">
                 {/* Profile Header */}
                 <div className="flex items-start gap-4">
@@ -130,7 +162,10 @@ const Index = () => {
 
           {/* Right Pane - Measurement Form */}
           <div className="lg:col-span-3">
-            <MeasurementForm officer={selectedOfficer} />
+            <MeasurementForm 
+              officer={selectedOfficer} 
+              onFocusChange={setFocusedBodyPart}
+            />
           </div>
         </div>
       </main>
