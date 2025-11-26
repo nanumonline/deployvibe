@@ -3,6 +3,7 @@ import MeasurementForm from '@/components/measurement/MeasurementForm';
 import { mockOfficers } from '@/services/mockData';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { User, Building2, Phone } from 'lucide-react';
 
 const Index = () => {
   const [selectedOfficer, setSelectedOfficer] = useState(mockOfficers[0]);
@@ -10,47 +11,128 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border bg-card">
+      <header className="border-b border-border/30 bg-card/50 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-foreground">경찰복 체촌 시스템</h1>
-              <p className="text-sm text-muted-foreground">MIDO 제조사 관리 시스템</p>
+              <p className="text-sm text-muted-foreground">Police Uniform Measurement Platform</p>
             </div>
             <div className="flex items-center gap-4">
-              <span className="text-sm text-muted-foreground">관리자</span>
+              <span className="text-sm text-muted-foreground px-4 py-2 rounded-full bg-secondary/50">
+                관리자
+              </span>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content - Split Screen Layout */}
       <main className="container mx-auto px-6 py-8">
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold text-foreground mb-4">체촌 등록</h2>
-          
-          {/* Officer Selection */}
-          <Card className="p-4 mb-6 border-border">
-            <div className="flex items-center gap-4">
-              <span className="text-sm font-medium text-foreground">인원 선택:</span>
-              <div className="flex gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 min-h-[calc(100vh-200px)]">
+          {/* Left Pane - Officer Profile & Visual Context */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Officer Selection */}
+            <Card className="glass-card p-6">
+              <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                <User className="h-5 w-5 text-primary" />
+                인원 선택
+              </h3>
+              <div className="flex flex-wrap gap-2">
                 {mockOfficers.map((officer) => (
                   <Button
                     key={officer.id}
                     variant={selectedOfficer.id === officer.id ? 'default' : 'outline'}
                     onClick={() => setSelectedOfficer(officer)}
                     size="sm"
+                    className={
+                      selectedOfficer.id === officer.id
+                        ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-gold'
+                        : 'border-border/50 hover:border-primary/50 hover:bg-secondary/50'
+                    }
                   >
                     {officer.name} ({officer.rank})
                   </Button>
                 ))}
               </div>
-            </div>
-          </Card>
-        </div>
+            </Card>
 
-        {/* Measurement Form */}
-        <MeasurementForm officer={selectedOfficer} />
+            {/* Officer Profile Card */}
+            <Card className="glass-card p-8 sticky top-24">
+              <div className="space-y-6">
+                {/* Profile Header */}
+                <div className="flex items-start gap-4">
+                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center border border-primary/30">
+                    <User className="h-8 w-8 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-3xl font-bold text-foreground mb-2">
+                      {selectedOfficer.name}
+                    </h2>
+                    <span className="inline-flex items-center px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium border border-primary/30">
+                      {selectedOfficer.rank}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Profile Details */}
+                <div className="space-y-4 pt-4 border-t border-border/30">
+                  <div className="flex items-center gap-3 text-foreground/90">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">소속</p>
+                      <p className="font-medium">{selectedOfficer.stationName}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 text-foreground/90">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">부서</p>
+                      <p className="font-medium">{selectedOfficer.department}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 text-foreground/90">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">연락처</p>
+                      <p className="font-medium font-mono">{selectedOfficer.phone}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Measurement History */}
+                {(selectedOfficer.lastMeasurementAt || selectedOfficer.lastOrderAt) && (
+                  <div className="space-y-3 pt-4 border-t border-border/30">
+                    <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                      이력
+                    </h4>
+                    {selectedOfficer.lastMeasurementAt && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-muted-foreground">최근 체촌</span>
+                        <span className="font-mono text-foreground">
+                          {selectedOfficer.lastMeasurementAt}
+                        </span>
+                      </div>
+                    )}
+                    {selectedOfficer.lastOrderAt && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-muted-foreground">최근 발주</span>
+                        <span className="font-mono text-foreground">
+                          {selectedOfficer.lastOrderAt}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Card>
+          </div>
+
+          {/* Right Pane - Measurement Form */}
+          <div className="lg:col-span-3">
+            <MeasurementForm officer={selectedOfficer} />
+          </div>
+        </div>
       </main>
     </div>
   );
