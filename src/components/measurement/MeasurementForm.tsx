@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -70,9 +71,19 @@ interface MeasurementFormProps {
   officer: Officer;
   onFocusChange?: (fieldName: string | null) => void;
   onErrorChange?: (fieldName: string | null) => void;
+  onMeasurementChange?: (measurements: {
+    height?: number;
+    weight?: number;
+    chest?: number;
+    waist?: number;
+    hip?: number;
+    shoulder?: number;
+    armLength?: number;
+    legLength?: number;
+  }) => void;
 }
 
-export default function MeasurementForm({ officer, onFocusChange, onErrorChange }: MeasurementFormProps) {
+export default function MeasurementForm({ officer, onFocusChange, onErrorChange, onMeasurementChange }: MeasurementFormProps) {
   const [loading, setLoading] = useState(false);
   const [bodyMeasurements, setBodyMeasurements] = useState<BodyMeasurements>({});
   const [uniformSizes, setUniformSizes] = useState<UniformSizes>({});
@@ -122,6 +133,34 @@ export default function MeasurementForm({ officer, onFocusChange, onErrorChange 
   const watchedWeight = watch('weight');
   const watchedChest = watch('chest');
   const watchedWaist = watch('waist');
+  const watchedHip = watch('hip');
+  const watchedShoulder = watch('shoulder');
+  const watchedArmLength = watch('armLength');
+  const watchedLegLength = watch('legLength');
+
+  // 측정값이 변경될 때마다 3D 모델 업데이트
+  React.useEffect(() => {
+    onMeasurementChange?.({
+      height: watchedHeight,
+      weight: watchedWeight,
+      chest: watchedChest,
+      waist: watchedWaist,
+      hip: watchedHip,
+      shoulder: watchedShoulder,
+      armLength: watchedArmLength,
+      legLength: watchedLegLength,
+    });
+  }, [
+    watchedHeight,
+    watchedWeight,
+    watchedChest,
+    watchedWaist,
+    watchedHip,
+    watchedShoulder,
+    watchedArmLength,
+    watchedLegLength,
+    onMeasurementChange,
+  ]);
 
   // 신체 치수가 변경되면 자동으로 사이즈 추천
   const getRecommendedSize = (uniformItem: UniformItem) => {
