@@ -1,6 +1,6 @@
-import { useRef, useMemo } from 'react';
+import { useRef, useMemo, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Environment } from '@react-three/drei';
+import { OrbitControls, ContactShadows, Environment } from '@react-three/drei';
 import * as THREE from 'three';
 
 interface BodyModel3DProps {
@@ -22,7 +22,7 @@ interface BodyModel3DProps {
 
 function BodyPart({ 
   position, 
-  scale, 
+  args,
   isHighlighted,
   isError,
   isGuideMode,
@@ -30,7 +30,7 @@ function BodyPart({
   onPartClick
 }: { 
   position: [number, number, number]; 
-  scale: [number, number, number]; 
+  args: [number, number, number];
   isHighlighted: boolean;
   isError: boolean;
   isGuideMode: boolean;
@@ -38,81 +38,52 @@ function BodyPart({
   onPartClick?: (part: string) => void;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
-  const [hovered, setHovered] = React.useState(false);
+  const [hovered, setHovered] = useState(false);
 
-  React.useEffect(() => {
-    document.body.style.cursor = hovered && isGuideMode ? 'pointer' : 'auto';
-  }, [hovered, isGuideMode]);
-
-  useFrame((state) => {
-    if (meshRef.current) {
-      if (isError) {
-        // Aggressive flash effect for errors
-        const flash = Math.sin(state.clock.elapsedTime * 8) * 0.15 + 1.1;
-        meshRef.current.scale.setScalar(flash);
-      } else if (isHighlighted || (hovered && isGuideMode)) {
-        // Subtle pulsing effect when highlighted or hovered in guide mode
-        const pulse = Math.sin(state.clock.elapsedTime * 3) * 0.05 + 1;
-        meshRef.current.scale.setScalar(pulse);
-      } else {
-        meshRef.current.scale.set(1, 1, 1);
-      }
-    }
-  });
-
-  const material = React.useMemo(() => {
+  // Smooth color and scale transitions with lerp
+  useFrame(() => {
+    if (!meshRef.current) return;
+    
+    // Determine target color based on state
+    let targetColor: THREE.Color;
     if (isError) {
-      return (
-        <meshStandardMaterial
-          color="#ef4444"
-          emissive="#dc2626"
-          emissiveIntensity={1.2}
-          metalness={0.4}
-          roughness={0.5}
-        />
-      );
+      targetColor = new THREE.Color("#ef4444");
+    } else if (isHighlighted || (hovered && isGuideMode)) {
+      targetColor = new THREE.Color("#fbbf24"); // Matte gold
+    } else {
+      targetColor = new THREE.Color("#475569"); // Slate-600
     }
-    if (isHighlighted || (hovered && isGuideMode)) {
-      return (
-        <meshStandardMaterial
-          color="#fbbf24"
-          emissive="#fbbf24"
-          emissiveIntensity={hovered && isGuideMode ? 1.0 : 0.8}
-          metalness={0.2}
-          roughness={0.6}
-        />
-      );
-    }
-    return (
-      <meshStandardMaterial
-        color="#475569"
-        emissive="#1e293b"
-        emissiveIntensity={0.15}
-        metalness={0.1}
-        roughness={0.9}
-      />
-    );
-  }, [isHighlighted, isError, hovered, isGuideMode]);
+    
+    // Smooth color transition
+    (meshRef.current.material as THREE.MeshStandardMaterial).color.lerp(targetColor, 0.1);
+    
+    // Smooth scale transition
+    const targetScale = (isHighlighted || (hovered && isGuideMode)) ? 1.08 : 1;
+    meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+  });
 
   return (
     <mesh 
       ref={meshRef} 
       position={position} 
-      scale={scale} 
       castShadow 
       receiveShadow
       onClick={() => isGuideMode && onPartClick?.(partName)}
       onPointerOver={() => isGuideMode && setHovered(true)}
       onPointerOut={() => setHovered(false)}
     >
-      <capsuleGeometry args={[0.5, 1, 16, 32]} />
-      {material}
+      <boxGeometry args={args} />
+      <meshStandardMaterial
+        color="#475569"
+        emissive={isError ? "#dc2626" : isHighlighted ? "#fbbf24" : "#1e293b"}
+        emissiveIntensity={isError ? 1.2 : isHighlighted ? 0.8 : 0.15}
+        metalness={0.6}
+        roughness={0.4}
+      />
     </mesh>
   );
 }
 
-// Import React for useState
-import * as React from 'react';
 
 function HumanBody({ 
   highlightedPart, 
@@ -207,35 +178,34 @@ function HumanBody({
   });
 
   return (
-    <group ref={groupRef}>
-      {/* Head - realistic sphere shape */}
+    <group ref={groupRef} position={[0, -1, 0]}>
+      {/* Head */}
       <mesh 
-        position={[0, 1.65 * bodyScale.height, 0]}
-        scale={[
-          0.32 * bodyScale.weight * 0.95,
-          0.35 * bodyScale.height * 0.95,
-          0.3 * bodyScale.torsoDepth * 0.95
-        ]}
+        position={[0, 2.8 * bodyScale.height, 0]}
         castShadow
         receiveShadow
       >
-        <sphereGeometry args={[0.5, 32, 32]} />
+        <boxGeometry args={[
+          0.5 * bodyScale.weight * 0.95, 
+          0.6 * bodyScale.height * 0.95, 
+          0.5 * bodyScale.torsoDepth * 0.95
+        ]} />
         <meshStandardMaterial
-          color={highlightedPart === 'neck' ? "#fbbf24" : "#475569"}
-          emissive={highlightedPart === 'neck' ? "#fbbf24" : "#1e293b"}
-          emissiveIntensity={highlightedPart === 'neck' ? 0.8 : 0.15}
-          metalness={0.1}
-          roughness={0.9}
+          color="#475569"
+          emissive="#1e293b"
+          emissiveIntensity={0.15}
+          metalness={0.6}
+          roughness={0.4}
         />
       </mesh>
 
-      {/* Neck - smooth cylinder */}
+      {/* Neck */}
       <BodyPart
-        position={[0, 1.35 * bodyScale.height, 0]}
-        scale={[
-          0.18 * bodyScale.weight,
-          0.2 * bodyScale.height * 0.8,
-          0.18 * bodyScale.torsoDepth
+        position={[0, 2.3 * bodyScale.height, 0]}
+        args={[
+          0.2 * bodyScale.weight,
+          0.3 * bodyScale.height * 0.8,
+          0.2 * bodyScale.torsoDepth
         ]}
         isHighlighted={highlightedPart === 'neck'}
         isError={errorPart === 'neck'}
@@ -244,28 +214,13 @@ function HumanBody({
         onPartClick={onPartClick}
       />
 
-      {/* Shoulders - rounded capsule for realistic shoulder line */}
+      {/* Chest/Torso Upper */}
       <BodyPart
-        position={[0, 1.18 * bodyScale.height, 0]}
-        scale={[
-          0.9 * bodyScale.shoulder,
-          0.18 * bodyScale.height * 0.9,
-          0.35 * bodyScale.torsoDepth
-        ]}
-        isHighlighted={highlightedPart === 'shoulder'}
-        isError={errorPart === 'shoulder'}
-        isGuideMode={!!guideMode}
-        partName="shoulder"
-        onPartClick={onPartClick}
-      />
-
-      {/* Chest/Torso Upper - wider capsule for chest */}
-      <BodyPart
-        position={[0, 0.85 * bodyScale.height, 0]}
-        scale={[
-          0.55 * bodyScale.chest,
-          0.45 * bodyScale.height * 0.9,
-          0.3 * bodyScale.torsoDepth
+        position={[0, 1.6 * bodyScale.height, 0]}
+        args={[
+          0.9 * bodyScale.chest,
+          1.0 * bodyScale.height * 0.9,
+          0.5 * bodyScale.torsoDepth
         ]}
         isHighlighted={highlightedPart === 'chest'}
         isError={errorPart === 'chest'}
@@ -274,13 +229,13 @@ function HumanBody({
         onPartClick={onPartClick}
       />
 
-      {/* Waist/Torso Middle - narrower for waist definition */}
+      {/* Waist/Torso Middle */}
       <BodyPart
-        position={[0, 0.48 * bodyScale.height, 0]}
-        scale={[
-          0.48 * bodyScale.waist,
-          0.35 * bodyScale.height * 0.9,
-          0.28 * bodyScale.torsoDepth * 0.95
+        position={[0, 0.8 * bodyScale.height, 0]}
+        args={[
+          0.8 * bodyScale.waist,
+          0.6 * bodyScale.height * 0.9,
+          0.45 * bodyScale.torsoDepth * 0.95
         ]}
         isHighlighted={highlightedPart === 'waist'}
         isError={errorPart === 'waist'}
@@ -289,13 +244,13 @@ function HumanBody({
         onPartClick={onPartClick}
       />
 
-      {/* Hip/Torso Lower - rounded for hip shape */}
+      {/* Hip */}
       <BodyPart
-        position={[0, 0.15 * bodyScale.height, 0]}
-        scale={[
-          0.52 * bodyScale.hip,
-          0.3 * bodyScale.height * 0.9,
-          0.32 * bodyScale.torsoDepth
+        position={[0, 0.3 * bodyScale.height, 0]}
+        args={[
+          0.85 * bodyScale.hip,
+          0.5 * bodyScale.height * 0.9,
+          0.48 * bodyScale.torsoDepth
         ]}
         isHighlighted={highlightedPart === 'hip'}
         isError={errorPart === 'hip'}
@@ -304,13 +259,43 @@ function HumanBody({
         onPartClick={onPartClick}
       />
 
-      {/* Left Arm Upper - muscular upper arm */}
+      {/* Shoulders - Left */}
       <BodyPart
-        position={[-0.52 * bodyScale.shoulder, 0.95 * bodyScale.height, 0]}
-        scale={[
-          0.14 * bodyScale.weight * 0.95,
-          0.42 * bodyScale.armLength,
-          0.14 * bodyScale.torsoDepth * 0.95
+        position={[-0.6 * bodyScale.shoulder, 1.9 * bodyScale.height, 0]}
+        args={[
+          0.3 * bodyScale.weight,
+          0.2 * bodyScale.height,
+          0.3 * bodyScale.torsoDepth
+        ]}
+        isHighlighted={highlightedPart === 'shoulder'}
+        isError={errorPart === 'shoulder'}
+        isGuideMode={!!guideMode}
+        partName="shoulder"
+        onPartClick={onPartClick}
+      />
+
+      {/* Shoulders - Right */}
+      <BodyPart
+        position={[0.6 * bodyScale.shoulder, 1.9 * bodyScale.height, 0]}
+        args={[
+          0.3 * bodyScale.weight,
+          0.2 * bodyScale.height,
+          0.3 * bodyScale.torsoDepth
+        ]}
+        isHighlighted={highlightedPart === 'shoulder'}
+        isError={errorPart === 'shoulder'}
+        isGuideMode={!!guideMode}
+        partName="shoulder"
+        onPartClick={onPartClick}
+      />
+
+      {/* Left Arm */}
+      <BodyPart
+        position={[-0.7 * bodyScale.shoulder, 1.0 * bodyScale.height, 0]}
+        args={[
+          0.25 * bodyScale.weight * 0.95,
+          1.5 * bodyScale.armLength,
+          0.25 * bodyScale.torsoDepth * 0.95
         ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
@@ -319,13 +304,13 @@ function HumanBody({
         onPartClick={onPartClick}
       />
 
-      {/* Left Arm Lower - tapered forearm */}
+      {/* Right Arm */}
       <BodyPart
-        position={[-0.52 * bodyScale.shoulder, 0.48 * bodyScale.height, 0]}
-        scale={[
-          0.11 * bodyScale.weight * 0.9,
-          0.42 * bodyScale.armLength,
-          0.11 * bodyScale.torsoDepth * 0.9
+        position={[0.7 * bodyScale.shoulder, 1.0 * bodyScale.height, 0]}
+        args={[
+          0.25 * bodyScale.weight * 0.95,
+          1.5 * bodyScale.armLength,
+          0.25 * bodyScale.torsoDepth * 0.95
         ]}
         isHighlighted={highlightedPart === 'armLength'}
         isError={errorPart === 'armLength'}
@@ -334,43 +319,13 @@ function HumanBody({
         onPartClick={onPartClick}
       />
 
-      {/* Right Arm Upper - muscular upper arm */}
+      {/* Left Leg */}
       <BodyPart
-        position={[0.52 * bodyScale.shoulder, 0.95 * bodyScale.height, 0]}
-        scale={[
-          0.14 * bodyScale.weight * 0.95,
-          0.42 * bodyScale.armLength,
-          0.14 * bodyScale.torsoDepth * 0.95
-        ]}
-        isHighlighted={highlightedPart === 'armLength'}
-        isError={errorPart === 'armLength'}
-        isGuideMode={!!guideMode}
-        partName="armLength"
-        onPartClick={onPartClick}
-      />
-
-      {/* Right Arm Lower - tapered forearm */}
-      <BodyPart
-        position={[0.52 * bodyScale.shoulder, 0.48 * bodyScale.height, 0]}
-        scale={[
-          0.11 * bodyScale.weight * 0.9,
-          0.42 * bodyScale.armLength,
-          0.11 * bodyScale.torsoDepth * 0.9
-        ]}
-        isHighlighted={highlightedPart === 'armLength'}
-        isError={errorPart === 'armLength'}
-        isGuideMode={!!guideMode}
-        partName="armLength"
-        onPartClick={onPartClick}
-      />
-
-      {/* Left Leg Upper - thick thigh */}
-      <BodyPart
-        position={[-0.17 * bodyScale.hip, -0.35 * bodyScale.legLength, 0]}
-        scale={[
-          0.17 * bodyScale.weight * 0.95,
-          0.52 * bodyScale.legLength,
-          0.17 * bodyScale.torsoDepth * 0.95
+        position={[-0.3 * bodyScale.hip, -0.5 * bodyScale.legLength, 0]}
+        args={[
+          0.35 * bodyScale.weight * 0.95,
+          1.8 * bodyScale.legLength,
+          0.35 * bodyScale.torsoDepth * 0.95
         ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
@@ -379,28 +334,13 @@ function HumanBody({
         onPartClick={onPartClick}
       />
 
-      {/* Left Leg Lower - tapered calf */}
+      {/* Right Leg */}
       <BodyPart
-        position={[-0.17 * bodyScale.hip, -0.95 * bodyScale.legLength, 0]}
-        scale={[
-          0.14 * bodyScale.weight * 0.9,
-          0.52 * bodyScale.legLength,
-          0.14 * bodyScale.torsoDepth * 0.9
-        ]}
-        isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
-        isError={errorPart === 'legLength' || errorPart === 'height'}
-        isGuideMode={!!guideMode}
-        partName="legLength"
-        onPartClick={onPartClick}
-      />
-
-      {/* Right Leg Upper - thick thigh */}
-      <BodyPart
-        position={[0.17 * bodyScale.hip, -0.35 * bodyScale.legLength, 0]}
-        scale={[
-          0.17 * bodyScale.weight * 0.95,
-          0.52 * bodyScale.legLength,
-          0.17 * bodyScale.torsoDepth * 0.95
+        position={[0.3 * bodyScale.hip, -0.5 * bodyScale.legLength, 0]}
+        args={[
+          0.35 * bodyScale.weight * 0.95,
+          1.8 * bodyScale.legLength,
+          0.35 * bodyScale.torsoDepth * 0.95
         ]}
         isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
         isError={errorPart === 'legLength' || errorPart === 'height'}
@@ -408,66 +348,32 @@ function HumanBody({
         partName="height"
         onPartClick={onPartClick}
       />
-
-      {/* Right Leg Lower - tapered calf */}
-      <BodyPart
-        position={[0.17 * bodyScale.hip, -0.95 * bodyScale.legLength, 0]}
-        scale={[
-          0.14 * bodyScale.weight * 0.9,
-          0.52 * bodyScale.legLength,
-          0.14 * bodyScale.torsoDepth * 0.9
-        ]}
-        isHighlighted={highlightedPart === 'legLength' || highlightedPart === 'height'}
-        isError={errorPart === 'legLength' || errorPart === 'height'}
-        isGuideMode={!!guideMode}
-        partName="height"
-        onPartClick={onPartClick}
-      />
-
-      {/* Full body highlight for weight */}
-      {highlightedPart === 'weight' && (
-        <mesh position={[0, 0.3, 0]} scale={[0.7, 1.8, 0.4]}>
-          <capsuleGeometry args={[0.5, 1.5, 8, 16]} />
-          <meshStandardMaterial
-            color="#fbbf24"
-            emissive="#fbbf24"
-            emissiveIntensity={0.3}
-            transparent
-            opacity={0.3}
-            metalness={0.3}
-            roughness={0.4}
-          />
-        </mesh>
-      )}
     </group>
   );
 }
 
 export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick }: BodyModel3DProps) {
   return (
-    <div className="w-full h-full rounded-lg overflow-hidden bg-gradient-to-b from-card/50 to-background/50 border border-border/30">
+    <div className="w-full h-full rounded-lg overflow-hidden bg-slate-900 border border-border/30 relative">
       <Canvas
-        camera={{ position: [2, 0.5, 3], fov: 50 }}
+        camera={{ position: [0, 0, 5], fov: 40 }}
         shadows
         gl={{ antialias: true, alpha: true }}
       >
-        {/* Lighting Setup - Enhanced for better depth */}
-        <ambientLight intensity={0.4} />
-        <directionalLight
-          position={[5, 5, 5]}
-          intensity={0.7}
-          castShadow
+        {/* Midnight Command Lighting Setup */}
+        <ambientLight intensity={0.5} />
+        <spotLight 
+          position={[10, 10, 10]} 
+          angle={0.15} 
+          penumbra={1} 
+          intensity={1} 
+          castShadow 
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
         />
-        <directionalLight
-          position={[-3, 3, 3]}
-          intensity={0.3}
-          color="#60a5fa"
-        />
-        <pointLight position={[-5, 5, -5]} intensity={0.4} color="#fbbf24" />
+        <pointLight position={[-10, -10, -10]} intensity={0.5} color="#fbbf24" />
         
-        {/* Rim Light for Edge Definition */}
+        {/* Rim lights for edge definition */}
         <pointLight position={[0, 0, -5]} intensity={0.6} color="#60a5fa" />
         <pointLight position={[0, -2, 3]} intensity={0.3} color="#fbbf24" />
 
@@ -480,21 +386,33 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
           onPartClick={onPartClick}
         />
 
+        {/* Contact shadows for realism */}
+        <ContactShadows 
+          resolution={1024} 
+          scale={10} 
+          blur={2} 
+          opacity={0.5} 
+          far={10} 
+          color="#000000" 
+        />
+
         {/* Environment Reflection */}
         <Environment preset="city" />
 
         {/* Camera Controls */}
         <OrbitControls
-          enableZoom={true}
+          enableZoom={false}
           enablePan={false}
-          minDistance={2}
-          maxDistance={6}
-          minPolarAngle={Math.PI / 4}
-          maxPolarAngle={Math.PI / 1.5}
+          minPolarAngle={Math.PI / 2.5}
+          maxPolarAngle={Math.PI / 2}
           autoRotate={false}
-          autoRotateSpeed={0.5}
         />
       </Canvas>
+      
+      {/* Overlay UI */}
+      <div className="absolute bottom-4 left-4 text-slate-500 text-xs font-mono">
+        INTERACTIVE MEASUREMENT GUIDE v1.0
+      </div>
     </div>
   );
 }
