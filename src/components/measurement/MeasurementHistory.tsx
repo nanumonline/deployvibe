@@ -1,6 +1,7 @@
 import { Card } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, AlertTriangle, Info } from 'lucide-react';
 
 interface MeasurementDataPoint {
   date: string;
@@ -55,6 +56,51 @@ export default function MeasurementHistory({ data, officerName }: MeasurementHis
     return <Minus className="h-4 w-4 text-muted-foreground" />;
   };
 
+  // 체형 변화 알림 로직
+  const detectSignificantChanges = () => {
+    const alerts = [];
+    
+    // 몸무게 5kg 이상 변화
+    if (Math.abs(trends.weight.value) >= 5) {
+      alerts.push({
+        type: 'warning' as const,
+        title: '체중 변화 감지',
+        message: `최근 측정에서 ${trends.weight.value > 0 ? '+' : ''}${trends.weight.value.toFixed(1)}kg 변화가 있습니다. 제복 사이즈 재확인을 권장합니다.`,
+      });
+    }
+    
+    // 가슴둘레 5cm 이상 변화
+    if (Math.abs(trends.chest.value) >= 5) {
+      alerts.push({
+        type: 'warning' as const,
+        title: '가슴둘레 변화 감지',
+        message: `가슴둘레가 ${trends.chest.value > 0 ? '+' : ''}${trends.chest.value.toFixed(1)}cm 변화했습니다. 상의 사이즈 변경이 필요할 수 있습니다.`,
+      });
+    }
+    
+    // 허리둘레 4cm 이상 변화
+    if (Math.abs(trends.waist.value) >= 4) {
+      alerts.push({
+        type: 'warning' as const,
+        title: '허리둘레 변화 감지',
+        message: `허리둘레가 ${trends.waist.value > 0 ? '+' : ''}${trends.waist.value.toFixed(1)}cm 변화했습니다. 바지 사이즈 재측정을 권장합니다.`,
+      });
+    }
+    
+    // 전반적으로 안정적인 경우
+    if (alerts.length === 0 && data.length >= 3) {
+      alerts.push({
+        type: 'info' as const,
+        title: '체형 안정',
+        message: '최근 측정에서 큰 변화가 없습니다. 현재 사이즈를 유지하시면 됩니다.',
+      });
+    }
+    
+    return alerts;
+  };
+
+  const changeAlerts = detectSignificantChanges();
+
   return (
     <Card className="glass-card p-6">
       <div className="space-y-6">
@@ -62,6 +108,31 @@ export default function MeasurementHistory({ data, officerName }: MeasurementHis
           <h3 className="text-lg font-semibold text-foreground mb-1">측정 히스토리</h3>
           <p className="text-sm text-muted-foreground">{officerName}님의 체형 변화 추이</p>
         </div>
+
+        {/* 체형 변화 알림 */}
+        {changeAlerts.length > 0 && (
+          <div className="space-y-2">
+            {changeAlerts.map((alert, index) => (
+              <Alert 
+                key={index} 
+                variant={alert.type === 'warning' ? 'destructive' : 'default'}
+                className={alert.type === 'warning' 
+                  ? 'border-amber-500/50 bg-amber-500/10' 
+                  : 'border-primary/50 bg-primary/10'}
+              >
+                {alert.type === 'warning' ? (
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                ) : (
+                  <Info className="h-4 w-4 text-primary" />
+                )}
+                <AlertTitle className="text-sm font-semibold">{alert.title}</AlertTitle>
+                <AlertDescription className="text-xs">
+                  {alert.message}
+                </AlertDescription>
+              </Alert>
+            ))}
+          </div>
+        )}
 
         {/* Trend Summary */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

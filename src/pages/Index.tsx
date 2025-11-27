@@ -35,6 +35,15 @@ const Index = () => {
     { name: "Charcoal", color: "#18181b" },
     { name: "Steel Blue", color: "#0c4a6e" },
     { name: "Deep Purple", color: "#4c1d95" },
+    { name: "Indigo", color: "#312e81" },
+    { name: "Teal", color: "#115e59" },
+    { name: "Emerald", color: "#064e3b" },
+    { name: "Amber", color: "#78350f" },
+    { name: "Rose", color: "#881337" },
+    { name: "Sky Blue", color: "#075985" },
+    { name: "Violet", color: "#5b21b6" },
+    { name: "Cyan", color: "#164e63" },
+    { name: "Lime", color: "#3f6212" },
   ];
 
   const handlePartClick = (part: string) => {
