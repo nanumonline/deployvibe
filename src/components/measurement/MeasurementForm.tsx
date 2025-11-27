@@ -20,7 +20,9 @@ import { Officer, BodyMeasurements, UniformSizes, UniformItem } from '@/types';
 import { mockUniformItems } from '@/services/mockData';
 import { calculateRecommendedSize } from '@/utils/sizeRecommendation';
 import { measurementService } from '@/services/measurementService';
-import { Ruler, Weight, User } from 'lucide-react';
+import { Ruler, Weight, User, TrendingUp, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
 
 const measurementSchema = z.object({
   measuredAt: z.string().min(1, '체촌일자를 입력해주세요'),
@@ -480,16 +482,54 @@ const MeasurementForm = forwardRef<MeasurementFormRef, MeasurementFormProps>(
             <div className="space-y-4">
               {mockUniformItems.map((item) => {
                 const recommendation = getRecommendedSize(item);
+                
+                // 신뢰도를 숫자로 변환 (Progress bar용)
+                const confidenceValue = recommendation?.confidence === 'high' ? 90 : 
+                                       recommendation?.confidence === 'medium' ? 60 : 30;
+                
                 return (
-                  <div key={item.id} className="space-y-2">
-                    <Label htmlFor={`size-${item.code}`} className="text-muted-foreground text-xs uppercase tracking-wide flex items-center justify-between">
-                      <span>{item.name}</span>
+                  <div key={item.id} className="space-y-3 p-4 rounded-lg border border-border/30 bg-secondary/20">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor={`size-${item.code}`} className="text-sm font-semibold text-foreground">
+                        {item.name}
+                      </Label>
                       {recommendation && (
-                        <span className="text-xs text-primary font-medium px-2 py-1 bg-primary/10 rounded border border-primary/20">
-                          추천: {recommendation.size}
-                        </span>
+                        <Badge 
+                          variant={recommendation.confidence === 'high' ? 'default' : 
+                                  recommendation.confidence === 'medium' ? 'secondary' : 'outline'}
+                          className={
+                            recommendation.confidence === 'high' 
+                              ? 'bg-primary/90 text-primary-foreground' 
+                              : recommendation.confidence === 'medium'
+                              ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
+                              : 'bg-destructive/20 text-destructive border-destructive/50'
+                          }
+                        >
+                          {recommendation.confidence === 'high' && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                          {recommendation.confidence === 'medium' && <TrendingUp className="h-3 w-3 mr-1" />}
+                          {recommendation.confidence === 'low' && <AlertCircle className="h-3 w-3 mr-1" />}
+                          {recommendation.confidence === 'high' ? '높은 신뢰도' : 
+                           recommendation.confidence === 'medium' ? '보통 신뢰도' : '낮은 신뢰도'}
+                        </Badge>
                       )}
-                    </Label>
+                    </div>
+                    
+                    {recommendation && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">AI 추천 사이즈:</span>
+                          <span className="font-mono font-bold text-primary text-base">{recommendation.size}</span>
+                        </div>
+                        <Progress 
+                          value={confidenceValue} 
+                          className="h-2"
+                        />
+                        <p className="text-xs text-muted-foreground italic">
+                          {recommendation.reason}
+                        </p>
+                      </div>
+                    )}
+                    
                     <Select
                       value={uniformSizes[item.code.toLowerCase()] || ''}
                       onValueChange={(value) =>
@@ -506,7 +546,7 @@ const MeasurementForm = forwardRef<MeasurementFormRef, MeasurementFormProps>(
                         {item.availableSizes?.map((size) => (
                           <SelectItem key={size} value={size} className="font-mono">
                             {size}
-                            {recommendation?.size === size && ' ⭐ 추천'}
+                            {recommendation?.size === size && ' ⭐ AI 추천'}
                           </SelectItem>
                         ))}
                       </SelectContent>
