@@ -519,48 +519,87 @@ function HumanBody({
 
 export default function BodyModel3D({ highlightedPart, errorPart, measurements, guideMode, onPartClick, onPartDoubleClick, modelColor = "#475569" }: BodyModel3DProps) {
   const controlsRef = useRef<any>(null);
+  const [currentView, setCurrentView] = useState<'front' | 'side' | 'back'>('front');
 
-  // Camera preset positions
+  // Camera preset positions - 모델 중심(0, -1, 0)을 기준으로 정확한 뷰 설정
   const setCameraView = (view: 'front' | 'side' | 'back') => {
     if (!controlsRef.current) return;
 
     const camera = controlsRef.current.object;
-    const target = new THREE.Vector3(0, 0, 0);
+    // 모델의 중심점 (HumanBody가 position={[0, -1, 0]}에 있음)
+    // 얼굴이 잘리지 않도록 약간 위쪽을 타겟으로 설정
+    const modelCenter = new THREE.Vector3(0, 0, 0); // Y축을 0으로 조정하여 얼굴 포함
+    const distance = 7; // 카메라 거리 증가 (얼굴이 잘리지 않도록)
     
     let newPosition: THREE.Vector3;
+    let targetPosition: THREE.Vector3;
     
     switch (view) {
       case 'front':
-        newPosition = new THREE.Vector3(0, 0, 5);
+        // 정면: Z축 음의 방향에서 모델을 바라봄 (Three.js 좌표계 기준)
+        newPosition = new THREE.Vector3(0, 0, -distance);
+        targetPosition = modelCenter.clone();
         break;
       case 'side':
-        newPosition = new THREE.Vector3(5, 0, 0);
+        // 측면: X축 양의 방향(오른쪽)에서 모델을 바라봄
+        newPosition = new THREE.Vector3(distance, 0, 0);
+        targetPosition = modelCenter.clone();
         break;
       case 'back':
-        newPosition = new THREE.Vector3(0, 0, -5);
+        // 후면: Z축 양의 방향에서 모델을 바라봄
+        newPosition = new THREE.Vector3(0, 0, distance);
+        targetPosition = modelCenter.clone();
         break;
     }
 
+    // 카메라 제약 조건 일시 해제
+    const originalMinPolar = controlsRef.current.minPolarAngle;
+    const originalMaxPolar = controlsRef.current.maxPolarAngle;
+    
+    // 뷰 전환 중에는 제약 해제
+    controlsRef.current.minPolarAngle = 0;
+    controlsRef.current.maxPolarAngle = Math.PI;
+
     // Smooth camera transition
     const startPosition = camera.position.clone();
-    const duration = 800;
+    const startTarget = controlsRef.current.target.clone();
+    const duration = 1000;
     const startTime = Date.now();
 
     const animateCamera = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
       
-      // Easing function (ease-in-out)
+      // Easing function (ease-in-out-cubic)
       const eased = progress < 0.5
-        ? 2 * progress * progress
-        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+        ? 4 * progress * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 3) / 2;
 
+      // 카메라 위치 보간
       camera.position.lerpVectors(startPosition, newPosition, eased);
-      controlsRef.current.target.lerp(target, eased);
+      
+      // 타겟(모델 중심) 보간
+      const currentTarget = startTarget.clone().lerp(targetPosition, eased);
+      controlsRef.current.target.copy(currentTarget);
+      
+      // 카메라가 타겟을 바라보도록 설정
+      camera.lookAt(currentTarget);
+      
       controlsRef.current.update();
 
       if (progress < 1) {
         requestAnimationFrame(animateCamera);
+      } else {
+        // 애니메이션 완료 후 제약 조건 복원 (단, 정면 뷰는 유지)
+        if (view === 'front') {
+          controlsRef.current.minPolarAngle = Math.PI / 2.5;
+          controlsRef.current.maxPolarAngle = Math.PI / 2;
+        } else {
+          // 측면/후면은 제약을 완화
+          controlsRef.current.minPolarAngle = 0;
+          controlsRef.current.maxPolarAngle = Math.PI;
+        }
+        setCurrentView(view);
       }
     };
 
@@ -570,7 +609,7 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
   return (
     <div className="w-full h-full rounded-lg overflow-hidden bg-slate-900 border border-border/30 relative">
       <Canvas
-        camera={{ position: [0, 0, 5], fov: 40 }}
+        camera={{ position: [0, 0, -7], fov: 45 }}
         shadows
         gl={{ antialias: true, alpha: true }}
       >
@@ -618,20 +657,27 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
         {/* Camera Controls */}
         <OrbitControls
           ref={controlsRef}
-          enableZoom={false}
+          enableZoom={true}
           enablePan={false}
-          minPolarAngle={Math.PI / 2.5}
-          maxPolarAngle={Math.PI / 2}
+          minDistance={5}
+          maxDistance={12}
+          minPolarAngle={0}
+          maxPolarAngle={Math.PI}
           autoRotate={false}
+          target={[0, 0, 0]} // 모델 중심을 타겟으로 설정 (얼굴 포함)
         />
       </Canvas>
       
       {/* Camera Preset Buttons */}
-      <div className="absolute top-4 right-4 flex flex-col gap-2">
+      <div className="absolute top-4 right-4 flex flex-col gap-2 z-10">
         <Button
           size="sm"
           variant="secondary"
-          className="bg-slate-800/80 hover:bg-slate-700/80 backdrop-blur-sm border border-border/50"
+          className={`backdrop-blur-sm border transition-all ${
+            currentView === 'front'
+              ? 'bg-primary/90 text-primary-foreground border-primary shadow-lg scale-105'
+              : 'bg-slate-800/80 hover:bg-slate-700/80 border-border/50'
+          }`}
           onClick={() => setCameraView('front')}
         >
           <User className="w-4 h-4 mr-1" />
@@ -640,7 +686,11 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
         <Button
           size="sm"
           variant="secondary"
-          className="bg-slate-800/80 hover:bg-slate-700/80 backdrop-blur-sm border border-border/50"
+          className={`backdrop-blur-sm border transition-all ${
+            currentView === 'side'
+              ? 'bg-primary/90 text-primary-foreground border-primary shadow-lg scale-105'
+              : 'bg-slate-800/80 hover:bg-slate-700/80 border-border/50'
+          }`}
           onClick={() => setCameraView('side')}
         >
           <Eye className="w-4 h-4 mr-1" />
@@ -649,7 +699,11 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
         <Button
           size="sm"
           variant="secondary"
-          className="bg-slate-800/80 hover:bg-slate-700/80 backdrop-blur-sm border border-border/50"
+          className={`backdrop-blur-sm border transition-all ${
+            currentView === 'back'
+              ? 'bg-primary/90 text-primary-foreground border-primary shadow-lg scale-105'
+              : 'bg-slate-800/80 hover:bg-slate-700/80 border-border/50'
+          }`}
           onClick={() => setCameraView('back')}
         >
           <Camera className="w-4 h-4 mr-1" />

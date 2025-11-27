@@ -1,4 +1,5 @@
 import { Station, Officer, UniformItem, CodeMaster } from '@/types';
+import { getLegacyMeasurementSeries, getLegacyOfficerSnapshot } from '@/services/legacyDataAdapters';
 
 export const mockStations: Station[] = [
   {
@@ -23,9 +24,20 @@ export const mockStations: Station[] = [
     createdAt: '2025-01-01T10:00:00Z',
     updatedAt: '2025-02-01T11:00:00Z',
   },
+  {
+    id: 3,
+    name: '부산사상경찰서',
+    code: 'BSS001',
+    region: '부산',
+    contactName: '장비관리계',
+    contactPhone: '051-600-1234',
+    address: '부산 사상구 체촌로 12',
+    createdAt: '2025-01-15T10:00:00Z',
+    updatedAt: '2025-03-10T10:00:00Z',
+  },
 ];
 
-export const mockOfficers: Officer[] = [
+const baseMockOfficers: Officer[] = [
   {
     id: 1001,
     name: '김경찰',
@@ -35,6 +47,8 @@ export const mockOfficers: Officer[] = [
     stationName: '서울중부경찰서',
     department: '생활안전과',
     phone: '010-1234-5678',
+    // 레거시 USERID와 연결 (데모용 매핑)
+    externalKey: 'police1373',
     lastMeasurementAt: '2025-03-01',
     lastOrderAt: '2025-03-10',
     createdAt: '2025-01-01T10:00:00Z',
@@ -54,8 +68,40 @@ export const mockOfficers: Officer[] = [
   },
 ];
 
+const legacySnapshot = getLegacyOfficerSnapshot('police1373');
+
+export const mockOfficers: Officer[] = [...baseMockOfficers];
+
+if (legacySnapshot) {
+  mockOfficers.push({
+    id: 201913,
+    name: legacySnapshot.name,
+    rank: legacySnapshot.rank,
+    gender: legacySnapshot.sex,
+    stationId: 3,
+    stationName: legacySnapshot.station,
+    department: legacySnapshot.base,
+    phone: '010-9876-5432',
+    externalKey: legacySnapshot.userId,
+    lastMeasurementAt: '2019-04-01',
+    lastOrderAt: '2019-04-15',
+    createdAt: '2019-03-01T10:00:00Z',
+    updatedAt: '2019-04-01T10:00:00Z',
+  });
+}
+
 // Mock measurement history data for chart visualization
-export const mockMeasurementHistory = {
+export const mockMeasurementHistory: Record<
+  number,
+  {
+    date: string;
+    height?: number;
+    weight?: number;
+    chest?: number;
+    waist?: number;
+    hip?: number;
+  }[]
+> = {
   1001: [ // 김경찰 officer
     {
       date: '2024-09',
@@ -117,6 +163,10 @@ export const mockMeasurementHistory = {
     },
   ],
 };
+
+if (legacySnapshot) {
+  mockMeasurementHistory[201913] = getLegacyMeasurementSeries(legacySnapshot.userId);
+}
 
 export const mockUniformItems: UniformItem[] = [
   {

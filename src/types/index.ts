@@ -54,12 +54,22 @@ export interface BodyMeasurements {
   height?: number;
   weight?: number;
   neck?: number;
+  // Legacy fields (인치 단위 원본 데이터 보존용)
+  neckInch?: number; // WonMOK
+  seongHaMok?: number; // 성하목 (여성용)
   chest?: number;
   waist?: number;
   hip?: number;
   shoulder?: number;
   armLength?: number;
   legLength?: number;
+  chongJang?: number; // 총장 (Legacy)
+  chiMa?: number; // 치마 (여성용, Legacy)
+  // Legacy additional fields
+  sideCar?: boolean; // 사이드카 여부
+  sangBigo?: string; // 상비고
+  haBigo?: string; // 하비고
+  notes?: string; // 비고 (BIGO)
 }
 
 export interface UniformSizes {
@@ -79,6 +89,8 @@ export interface Measurement {
   body: BodyMeasurements;
   uniformSizes: UniformSizes;
   notes?: string;
+  // Legacy fields
+  bigo?: string; // 비고 (Legacy)
   createdAt: string;
   updatedAt: string;
 }
