@@ -80,7 +80,8 @@ export default function AsManagement() {
       <header className="border-b border-border/30 bg-card/50 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <Link to="/" className="hover:opacity-80 transition-opacity">
+            <Link to="/" className="hover:opacity-80 transition-opacity flex items-center gap-3">
+              <img src="/logo.svg" alt="로고" className="h-10 w-10" />
               <div>
                 <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
                   <Wrench className="h-6 w-6 text-primary" />

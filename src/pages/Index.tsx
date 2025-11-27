@@ -180,7 +180,8 @@ const Index = () => {
       <header className="border-b border-border/30 bg-card/50 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <Link to="/" className="hover:opacity-80 transition-opacity">
+            <Link to="/" className="hover:opacity-80 transition-opacity flex items-center gap-3">
+              <img src="/logo.svg" alt="로고" className="h-10 w-10" />
               <div>
                 <h1 className="text-2xl font-bold text-foreground">경찰복 체촌 시스템</h1>
                 <p className="text-sm text-muted-foreground">Police Uniform Measurement Platform</p>
@@ -239,9 +240,9 @@ const Index = () => {
             <Card className="glass-card p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                  <User className="h-5 w-5 text-primary" />
-                  인원 선택
-                </h3>
+                <User className="h-5 w-5 text-primary" />
+                인원 선택
+              </h3>
                 <Badge variant="outline" className="text-xs">
                   {filteredLegacyOfficers.length}명
                 </Badge>
@@ -302,7 +303,7 @@ const Index = () => {
                           )}
                         </div>
                       </button>
-                    ))}
+                ))}
                   </div>
                 )}
               </div>
@@ -426,8 +427,8 @@ const Index = () => {
                             {premiumColorPresets.map((preset) => {
                               const isSelected = !isCustomColor && modelColor === preset.color;
                               return (
-                                <button
-                                  key={preset.color}
+                              <button
+                                key={preset.color}
                                   onClick={() => {
                                     setModelColor(preset.color);
                                     setIsCustomColor(false);
@@ -436,9 +437,9 @@ const Index = () => {
                                     isSelected
                                       ? 'border-primary ring-2 ring-primary/50 ring-offset-2 ring-offset-background shadow-lg scale-105'
                                       : 'border-border/30 hover:border-primary/40'
-                                  }`}
-                                  style={{ backgroundColor: preset.color }}
-                                  title={preset.name}
+                                }`}
+                                style={{ backgroundColor: preset.color }}
+                                title={preset.name}
                                 >
                                   {isSelected && (
                                     <div className="absolute inset-0 flex items-center justify-center">
@@ -628,10 +629,10 @@ const Index = () => {
                   </Card>
                 )}
                 {mockMeasurementHistory[selectedOfficer.id] && !selectedLegacyOfficer && (
-                  <MeasurementHistory 
-                    data={mockMeasurementHistory[selectedOfficer.id]}
-                    officerName={selectedOfficer.name}
-                  />
+                <MeasurementHistory 
+                  data={mockMeasurementHistory[selectedOfficer.id]}
+                  officerName={selectedOfficer.name}
+                />
                 )}
                 <LegacyDataInsights />
               </div>
@@ -640,7 +641,7 @@ const Index = () => {
             {/* Officer Profile Card */}
             {!selectedGuidePart && !selectedLegacyOfficer && !mockMeasurementHistory[selectedOfficer.id] && (
               <>
-                <Card className="glass-card p-8 sticky top-[480px]">
+              <Card className="glass-card p-8 sticky top-[480px]">
                 <div className="space-y-6">
                 {/* Profile Header */}
                 <div className="flex items-start gap-4">
@@ -797,10 +798,10 @@ const Index = () => {
                           </div>
                         )}
                       </div>
-                    </div>
-                  )}
-                </div>
-              </Card>
+                  </div>
+                )}
+              </div>
+            </Card>
             )}
           </div>
 
@@ -808,7 +809,7 @@ const Index = () => {
           <div className="lg:col-span-3">
             <MeasurementForm 
               ref={measurementFormRef}
-              officer={selectedOfficer}
+              officer={selectedOfficer} 
               initialMeasurements={measurements}
               onFocusChange={setFocusedBodyPart}
               onErrorChange={setErrorBodyPart}
