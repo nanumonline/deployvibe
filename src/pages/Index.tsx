@@ -5,6 +5,7 @@ import MeasurementHistory from '@/components/measurement/MeasurementHistory';
 import LegacyDataInsights from '@/components/measurement/LegacyDataInsights';
 import BodyModel3D from '@/components/measurement/BodyModel3D';
 import { MeasurementGuideTooltip } from '@/components/measurement/MeasurementGuide';
+import MeasurementAnalysis from '@/components/ai/MeasurementAnalysis';
 import { mockOfficers, mockMeasurementHistory } from '@/services/mockData';
 import {
   getLegacyOfficers,
@@ -14,6 +15,7 @@ import {
 } from '@/services/legacyDataAdapters';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { User, Building2, Phone, BookOpen, Palette, Sparkles, RotateCcw, Settings, Wrench, Ruler, Package, History, FileText, TrendingUp } from 'lucide-react';
+import { User, Building2, Phone, BookOpen, Palette, Sparkles, RotateCcw, Settings, Wrench, Ruler, Package, History, FileText, TrendingUp, Search, ChevronRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { inchToCm } from '@/utils/unitConverter';
@@ -58,8 +60,22 @@ const Index = () => {
   const [unitPreference, setUnitPreference] = useState<UnitPreference>('cm');
   const [legacyMeasurements, setLegacyMeasurements] = useState<BodyMeasurements>({});
   const measurementFormRef = useRef<MeasurementFormRef>(null);
+  const [searchKeyword, setSearchKeyword] = useState('');
 
   const legacyOfficers = getLegacyOfficers();
+  
+  // 검색 필터링된 인원 목록
+  const filteredLegacyOfficers = legacyOfficers.filter((officer) => {
+    if (!searchKeyword.trim()) return true;
+    const keyword = searchKeyword.toLowerCase();
+    return (
+      officer.NAME.toLowerCase().includes(keyword) ||
+      officer.RANK.toLowerCase().includes(keyword) ||
+      officer.KUNG.toLowerCase().includes(keyword) ||
+      officer.BASE.toLowerCase().includes(keyword) ||
+      officer.UserID.toLowerCase().includes(keyword)
+    );
+  });
 
   // 레거시 인원 선택 시 데이터 로드
   useEffect(() => {
@@ -125,6 +141,19 @@ const Index = () => {
     { name: "모던 인디고", color: "#283593", description: "현대적인 인디고 블루" },
   ];
 
+  // 부위 이름을 measurements 키로 매핑
+  const partToMeasurementKey: Record<string, keyof typeof measurements> = {
+    height: 'height',
+    weight: 'weight',
+    neck: 'neck',
+    chest: 'chest',
+    waist: 'waist',
+    hip: 'hip',
+    shoulder: 'shoulder',
+    armLength: 'armLength',
+    legLength: 'legLength',
+  };
+
   const handlePartClick = (part: string) => {
     if (guideMode) {
       setSelectedGuidePart(part);
@@ -133,6 +162,14 @@ const Index = () => {
 
   const handlePartDoubleClick = (part: string) => {
     if (!guideMode && measurementFormRef.current) {
+      // 이미 등록된 값이 있는지 확인
+      const measurementKey = partToMeasurementKey[part];
+      if (measurementKey && measurements[measurementKey] !== undefined && measurements[measurementKey] !== null) {
+        // 이미 값이 있으면 포커스 이동하지 않음
+        toast.info(`${part === 'height' ? '키' : part === 'weight' ? '몸무게' : part === 'chest' ? '가슴둘레' : part === 'waist' ? '허리둘레' : part === 'hip' ? '엉덩이둘레' : part === 'shoulder' ? '어깨너비' : part === 'armLength' ? '팔길이' : part === 'legLength' ? '다리길이' : part === 'neck' ? '목둘레' : part} 값이 이미 입력되어 있습니다.`);
+        return;
+      }
+      // 값이 없을 때만 포커스 이동
       measurementFormRef.current.focusField(part);
     }
   };
@@ -198,7 +235,7 @@ const Index = () => {
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 min-h-[calc(100vh-200px)]">
           {/* Left Pane - Officer Profile & Visual Context */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Officer Selection */}
+            {/* Officer Selection - 개선된 UI */}
             <Card className="glass-card p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
@@ -206,63 +243,114 @@ const Index = () => {
                   인원 선택
                 </h3>
                 <Badge variant="outline" className="text-xs">
-                  레거시 데이터: {legacyOfficers.length}명
+                  {filteredLegacyOfficers.length}명
                 </Badge>
               </div>
               
-              {/* 레거시 인원 선택 */}
-              <div className="space-y-3">
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">레거시 인원 (실제 데이터)</Label>
-                  <Select value={selectedLegacyUserId} onValueChange={setSelectedLegacyUserId}>
-                    <SelectTrigger className="input-gold-focus">
-                      <SelectValue placeholder="레거시 인원을 선택하세요" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {legacyOfficers.map((officer) => (
-                        <SelectItem key={officer.UserID} value={officer.UserID}>
-                          {officer.NAME} ({officer.RANK}) - {officer.KUNG} {officer.BASE}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              {/* 검색 바 */}
+              <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  value={searchKeyword}
+                  onChange={(e) => setSearchKeyword(e.target.value)}
+                  placeholder="이름, 계급, 경찰서, 부서로 검색..."
+                  className="pl-9 input-gold-focus"
+                />
+              </div>
 
-                {/* 선택된 레거시 인원 정보 */}
-                {selectedLegacyOfficer && (
-                  <div className="p-3 rounded-lg bg-secondary/20 border border-border/30">
-                    <div className="grid grid-cols-2 gap-2 text-sm">
+              {/* 인원 리스트 (스크롤 가능) */}
+              <div className="max-h-[300px] overflow-y-auto border border-border/30 rounded-lg mb-4">
+                {filteredLegacyOfficers.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-muted-foreground">
+                    검색 결과가 없습니다.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/30">
+                    {filteredLegacyOfficers.map((officer) => (
+                      <button
+                        key={officer.UserID}
+                        onClick={() => setSelectedLegacyUserId(officer.UserID)}
+                        className={`w-full p-3 text-left hover:bg-primary/10 transition-colors ${
+                          selectedLegacyUserId === officer.UserID
+                            ? 'bg-primary/20 border-l-4 border-l-primary'
+                            : ''
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <p className="font-semibold text-foreground truncate">
+                                {officer.NAME}
+                              </p>
+                              <Badge variant="outline" className="text-xs shrink-0">
+                                {officer.RANK}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                              <span className="flex items-center gap-1">
+                                <Building2 className="h-3 w-3" />
+                                {officer.KUNG}
+                              </span>
+                              <span>{officer.BASE}</span>
+                            </div>
+                            <p className="text-[10px] font-mono text-muted-foreground mt-1">
+                              {officer.UserID}
+                            </p>
+                          </div>
+                          {selectedLegacyUserId === officer.UserID && (
+                            <ChevronRight className="h-4 w-4 text-primary shrink-0 ml-2" />
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 선택된 인원 상세 정보 및 AI 분석 */}
+              {selectedLegacyOfficer && (
+                <div className="space-y-4 pt-4 border-t border-border/30">
+                  {/* 인원 정보 카드 */}
+                  <div className="p-4 rounded-lg bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20">
+                    <div className="flex items-start gap-3 mb-3">
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center border border-primary/30 shrink-0">
+                        <User className="h-6 w-6 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-lg font-bold text-foreground mb-1">
+                          {selectedLegacyOfficer.NAME}
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <Badge variant="outline" className="bg-primary/20 text-primary border-primary/30">
+                            {selectedLegacyOfficer.RANK}
+                          </Badge>
+                          <span className="text-muted-foreground">{selectedLegacyOfficer.KUNG}</span>
+                          <span className="text-muted-foreground">•</span>
+                          <span className="text-muted-foreground">{selectedLegacyOfficer.BASE}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-border/20">
                       <div>
-                        <p className="text-xs text-muted-foreground">이름</p>
-                        <p className="font-semibold">{selectedLegacyOfficer.NAME}</p>
+                        <p className="text-muted-foreground">UserID</p>
+                        <p className="font-mono font-semibold">{selectedLegacyOfficer.UserID}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">계급</p>
-                        <p>{selectedLegacyOfficer.RANK}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">경찰서</p>
-                        <p>{selectedLegacyOfficer.KUNG}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">부서</p>
-                        <p>{selectedLegacyOfficer.BASE}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">UserID</p>
-                        <p className="font-mono text-xs">{selectedLegacyOfficer.UserID}</p>
+                        <p className="text-muted-foreground">성별</p>
+                        <p>{selectedLegacyOfficer.SEX}</p>
                       </div>
                     </div>
                   </div>
-                )}
 
-                {/* 액션 버튼들 */}
-                {selectedLegacyOfficer && (
-                  <div className="grid grid-cols-2 gap-2 pt-2">
+                  {/* AI 분석 */}
+                  <MeasurementAnalysis officer={selectedLegacyOfficer} />
+
+                  {/* 액션 버튼들 */}
+                  <div className="grid grid-cols-2 gap-2">
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate('/legacy-measurement', { state: { userId: selectedLegacyUserId } })}
+                      onClick={() => navigate('/legacy-measurement-input', { state: { userId: selectedLegacyUserId } })}
                       className="flex items-center justify-center gap-2"
                     >
                       <Ruler className="h-4 w-4" />
@@ -303,9 +391,8 @@ const Index = () => {
                       제품 관리
                     </Button>
                   </div>
-                )}
-
-              </div>
+                </div>
+              )}
             </Card>
 
             {/* 3D Body Model Visualizer */}
@@ -721,7 +808,8 @@ const Index = () => {
           <div className="lg:col-span-3">
             <MeasurementForm 
               ref={measurementFormRef}
-              officer={selectedOfficer} 
+              officer={selectedOfficer}
+              initialMeasurements={measurements}
               onFocusChange={setFocusedBodyPart}
               onErrorChange={setErrorBodyPart}
               onMeasurementChange={setMeasurements}

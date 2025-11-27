@@ -48,7 +48,7 @@ function BodyPart({
   const meshRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
-  // Smooth color and scale transitions with lerp
+  // Smooth color and scale transitions with lerp - 최적화
   useFrame(() => {
     if (!meshRef.current) return;
     
@@ -62,12 +62,21 @@ function BodyPart({
       targetColor = new THREE.Color(baseColor);
     }
     
-    // Smooth color transition
-    (meshRef.current.material as THREE.MeshStandardMaterial).color.lerp(targetColor, 0.1);
+    // Smooth color transition - 더 빠르게 수렴
+    const material = meshRef.current.material as THREE.MeshStandardMaterial;
+    material.color.lerp(targetColor, 0.15);
     
-    // Smooth scale transition
+    // Smooth scale transition - 더 빠르게 수렴
     const targetScale = (isHighlighted || (hovered && isGuideMode)) ? 1.08 : 1;
-    meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+    const currentScale = meshRef.current.scale.x;
+    const scaleDiff = targetScale - currentScale;
+    
+    // 차이가 작으면 즉시 설정하여 떨림 방지
+    if (Math.abs(scaleDiff) < 0.001) {
+      meshRef.current.scale.setScalar(targetScale);
+    } else {
+      meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.15);
+    }
   });
 
   return (
@@ -86,8 +95,8 @@ function BodyPart({
         color={baseColor}
         emissive={isError ? "#dc2626" : isHighlighted ? "#fbbf24" : "#1e293b"}
         emissiveIntensity={isError ? 1.2 : isHighlighted ? 0.8 : 0.15}
-        metalness={0.6}
-        roughness={0.4}
+        metalness={0.2}
+        roughness={0.8}
       />
     </mesh>
   );
@@ -212,13 +221,13 @@ function HumanBody({
     lerpFactorRef.current = 0;
   }, [targetBodyScale]);
 
-  // Smooth scale animation with lerp
-  const [bodyScale, setBodyScale] = useState(targetBodyScale);
+  // Smooth scale animation with lerp - ref만 사용하여 상태 업데이트 최소화
+  const bodyScaleRef = useRef(targetBodyScale);
 
   useFrame(() => {
     // Smooth transition to target scale
     if (lerpFactorRef.current < 1) {
-      lerpFactorRef.current = Math.min(lerpFactorRef.current + 0.02, 1);
+      lerpFactorRef.current = Math.min(lerpFactorRef.current + 0.03, 1);
       
       const newScale = {
         height: THREE.MathUtils.lerp(previousScaleRef.current.height, targetBodyScale.height, lerpFactorRef.current),
@@ -233,14 +242,20 @@ function HumanBody({
       };
       
       currentScaleRef.current = newScale;
-      setBodyScale(newScale);
+      bodyScaleRef.current = newScale;
+    } else {
+      // 애니메이션 완료 후 targetBodyScale과 동기화
+      bodyScaleRef.current = targetBodyScale;
     }
 
-    // Subtle auto-rotation when no part is highlighted
+    // Subtle auto-rotation when no part is highlighted - 더 부드럽게
     if (groupRef.current && !highlightedPart) {
-      groupRef.current.rotation.y += 0.002;
+      groupRef.current.rotation.y += 0.001;
     }
   });
+
+  // 렌더링을 위한 bodyScale (ref 값 사용)
+  const bodyScale = bodyScaleRef.current;
 
   return (
     <group ref={groupRef} position={[0, -1, 0]}>
@@ -259,8 +274,8 @@ function HumanBody({
           color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
-          metalness={0.6}
-          roughness={0.4}
+          metalness={0.2}
+          roughness={0.8}
         />
       </mesh>
 
@@ -449,8 +464,8 @@ function HumanBody({
           color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
-          metalness={0.6}
-          roughness={0.4}
+          metalness={0.2}
+          roughness={0.8}
         />
       </mesh>
 
@@ -469,8 +484,8 @@ function HumanBody({
           color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
-          metalness={0.6}
-          roughness={0.4}
+          metalness={0.2}
+          roughness={0.8}
         />
       </mesh>
 
@@ -489,8 +504,8 @@ function HumanBody({
           color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
-          metalness={0.6}
-          roughness={0.4}
+          metalness={0.2}
+          roughness={0.8}
         />
       </mesh>
 
@@ -509,8 +524,8 @@ function HumanBody({
           color={baseColor}
           emissive="#1e293b"
           emissiveIntensity={0.15}
-          metalness={0.6}
-          roughness={0.4}
+          metalness={0.2}
+          roughness={0.8}
         />
       </mesh>
     </group>
@@ -613,22 +628,33 @@ export default function BodyModel3D({ highlightedPart, errorPart, measurements, 
         shadows
         gl={{ antialias: true, alpha: true }}
       >
-        {/* Midnight Command Lighting Setup */}
-        <ambientLight intensity={0.5} />
-        <spotLight 
-          position={[10, 10, 10]} 
-          angle={0.15} 
-          penumbra={1} 
-          intensity={1} 
+        {/* 더 부드럽고 자연스러운 조명 설정 */}
+        <ambientLight intensity={0.6} color="#ffffff" />
+        
+        {/* 메인 조명 - 부드러운 그림자 */}
+        <directionalLight 
+          position={[5, 8, 5]} 
+          intensity={1.2} 
           castShadow 
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
+          shadow-camera-far={20}
+          shadow-camera-left={-5}
+          shadow-camera-right={5}
+          shadow-camera-top={5}
+          shadow-camera-bottom={-5}
         />
-        <pointLight position={[-10, -10, -10]} intensity={0.5} color="#fbbf24" />
         
-        {/* Rim lights for edge definition */}
-        <pointLight position={[0, 0, -5]} intensity={0.6} color="#60a5fa" />
-        <pointLight position={[0, -2, 3]} intensity={0.3} color="#fbbf24" />
+        {/* 보조 조명 - 부드러운 하이라이트 */}
+        <directionalLight 
+          position={[-3, 4, -3]} 
+          intensity={0.4} 
+          color="#fff8e1"
+        />
+        
+        {/* 림 라이트 - 가장자리 정의 */}
+        <pointLight position={[0, 0, -6]} intensity={0.5} color="#e3f2fd" />
+        <pointLight position={[0, 3, 4]} intensity={0.3} color="#fff3e0" />
 
         {/* 3D Body Model */}
         <HumanBody 
