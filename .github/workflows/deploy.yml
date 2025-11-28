@@ -2,8 +2,8 @@ name: DeployVibe - Vite Build
 
 on:
   push:
-  workflow_dispatch: # 수동 실행 지원
     branches: [main, master]
+  workflow_dispatch: # 수동 실행 지원
 
 jobs:
   build-and-deploy:
