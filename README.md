@@ -2,7 +2,7 @@
 
 ## Project info
 
-**URL**: https://lovable.dev/projects/285d44bc-5b8b-4d4d-9fd6-d3a28c8ca8ef
+**URL**: https://lovable.dev/projects/633aa449-e81d-4843-9ee4-2cf6577b63cc
 
 ## How can I edit this code?
 
@@ -10,7 +10,7 @@ There are several ways of editing your application.
 
 **Use Lovable**
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/285d44bc-5b8b-4d4d-9fd6-d3a28c8ca8ef) and start prompting.
+Simply visit the [Lovable Project](https://lovable.dev/projects/633aa449-e81d-4843-9ee4-2cf6577b63cc) and start prompting.
 
 Changes made via Lovable will be committed automatically to this repo.
 
@@ -32,7 +32,15 @@ cd <YOUR_PROJECT_NAME>
 # Step 3: Install the necessary dependencies.
 npm i
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Step 4: Set up environment variables.
+# Create a .env.local file in the project root with your Supabase credentials:
+# VITE_SUPABASE_URL=your-project-url
+# VITE_SUPABASE_ANON_KEY=your-anon-key
+# 
+# Get these values from your Supabase project dashboard:
+# Project Settings > API
+
+# Step 5: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
 
@@ -62,7 +70,7 @@ This project is built with:
 
 ## How can I deploy this project?
 
-Simply open [Lovable](https://lovable.dev/projects/285d44bc-5b8b-4d4d-9fd6-d3a28c8ca8ef) and click on Share -> Publish.
+Simply open [Lovable](https://lovable.dev/projects/633aa449-e81d-4843-9ee4-2cf6577b63cc) and click on Share -> Publish.
 
 ## Can I connect a custom domain to my Lovable project?
 

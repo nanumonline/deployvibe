@@ -1,0 +1,153 @@
+{
+  "meta": {
+    "system_name": "DeployVibe Design System",
+    "version": "1.0.0",
+    "core_philosophy": "Developer-First, Dark & Glass, Neon Vibe, Transparency",
+    "base_framework": "Next.js + Tailwind CSS + Shadcn/UI + Framer Motion"
+  },
+  "foundation": {
+    "colors": {
+      "background": {
+        "page": {
+          "token": "bg-[#09090B]",
+          "hex": "#09090B",
+          "intent": "Global background for deep immersion"
+        },
+        "surface": {
+          "token": "bg-zinc-900 or bg-zinc-950",
+          "intent": "Cards, Sidebar, inputs"
+        },
+        "terminal": {
+          "token": "bg-black or bg-[#0c0c0e]",
+          "intent": "Log viewer, code blocks"
+        }
+      },
+      "accents": {
+        "primary_gradient": {
+          "value": "from-blue-600 to-purple-600",
+          "intent": "Primary actions (Deploy button), Logo, Hero text emphasis"
+        },
+        "glow": {
+          "token": "shadow-purple-900/20",
+          "intent": "Hover states, active cards, success banners"
+        }
+      },
+      "status": {
+        "success": {
+          "token": "text-green-500",
+          "bg": "bg-green-500/10",
+          "intent": "Deployment success, url active"
+        },
+        "process": {
+          "token": "text-yellow-500",
+          "bg": "bg-yellow-500/20",
+          "intent": "Building, Analyzing, Pending"
+        },
+        "error": {
+          "token": "text-red-500",
+          "bg": "bg-red-500/10",
+          "intent": "Build failed, Auth error"
+        }
+      },
+      "text": {
+        "primary": "text-zinc-100",
+        "secondary": "text-zinc-400",
+        "muted": "text-zinc-500",
+        "code": "text-zinc-300"
+      }
+    },
+    "typography": {
+      "ui_font": {
+        "family": "Inter or Geist Sans",
+        "intent": "General UI, Headings, Buttons"
+      },
+      "code_font": {
+        "family": "JetBrains Mono or Fira Code",
+        "intent": "Terminal logs, Repository paths, Commit hashes, Env vars"
+      }
+    },
+    "effects": {
+      "glassmorphism": {
+        "style": "backdrop-blur-md bg-zinc-900/50 border border-zinc-800",
+        "intent": "Overlays, Sticky Headers, Toasts, Modal backgrounds"
+      },
+      "border": {
+        "default": "border border-zinc-800",
+        "active": "border-purple-500/50"
+      }
+    }
+  },
+  "components_context_map": [
+    {
+      "context": "Primary Action (CTA)",
+      "element": "Button",
+      "design_rules": {
+        "bg": "bg-gradient-to-r from-blue-600 to-purple-600",
+        "text": "text-white font-medium",
+        "hover": "hover:from-blue-500 hover:to-purple-500 shadow-lg shadow-purple-900/20",
+        "animation": "Optional pulse effect if processing"
+      },
+      "ux_principle": "High visibility for the most important 'Next Step'."
+    },
+    {
+      "context": "Data Display (Project List)",
+      "element": "Card",
+      "design_rules": {
+        "bg": "bg-zinc-900",
+        "border": "border-zinc-800",
+        "hover": "hover:border-purple-500/50 transition-all duration-300 hover:shadow-xl",
+        "layout": "Header (Title+Badge) -> Content (Meta info) -> Footer (Link arrow)"
+      },
+      "ux_principle": "Interactive surface. Hover indicates clickability."
+    },
+    {
+      "context": "System Feedback (Logs)",
+      "element": "Terminal Window",
+      "design_rules": {
+        "font": "font-mono text-sm",
+        "bg": "bg-[#0c0c0e]",
+        "text_color_logic": "Commands: purple/blue, Info: zinc-400, Success: green-400, Error: red-400",
+        "decoration": "Traffic light dots (red/yellow/green) on header"
+      },
+      "ux_principle": "Transparency. Show the user exactly what is happening in the background."
+    },
+    {
+      "context": "Navigation",
+      "element": "Sidebar / Header",
+      "design_rules": {
+        "bg": "bg-[#09090B]/80 backdrop-blur",
+        "border": "border-b or border-r border-zinc-800",
+        "link_state": "Inactive: text-zinc-400, Active/Hover: text-white"
+      },
+      "ux_principle": "Unobtrusive. Context-aware (only show relevant actions)."
+    },
+    {
+      "context": "Input & Forms",
+      "element": "Input Field",
+      "design_rules": {
+        "bg": "bg-zinc-950",
+        "border": "border-zinc-800",
+        "focus": "focus-visible:ring-purple-500/50 focus-visible:border-purple-500",
+        "placeholder": "text-zinc-600"
+      },
+      "ux_principle": "Deep focus. Minimal distraction."
+    }
+  ],
+  "layout_principles": {
+    "spacing": "Relaxed (p-6, p-8, gap-6). Use whitespace to separate logical groups.",
+    "grid": "Responsive (grid-cols-1 md:grid-cols-2 lg:grid-cols-3)",
+    "z_index": {
+      "base": "0 (Background effects)",
+      "content": "10 (Main UI)",
+      "sticky": "50 (Header)",
+      "overlay": "100 (Modals, Toasts)"
+    }
+  },
+  "animation_principles": {
+    "library": "Framer Motion",
+    "page_transition": "Fade in + Slide up (y: 10 -> 0, opacity: 0 -> 1)",
+    "list_items": "Staggered entrance (0.1s delay per item)",
+    "micro_interactions": "Scale up (1.02) on hover for cards, Pulse for loading states"
+  }
+}
+

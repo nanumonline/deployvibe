@@ -7,7 +7,7 @@ import { componentTagger } from "lovable-tagger";
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
-    port: 9000,
+    port: 9090,
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
