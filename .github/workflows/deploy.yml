@@ -38,7 +38,14 @@ jobs:
       - name: Pull Vercel Environment Information
         run: |
           echo "Pulling Vercel environment information..."
-          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }} || {
+          # VERCEL_TOKEN 환경 변수 확인
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "❌ Error: VERCEL_TOKEN secret is not set in GitHub repository secrets"
+            echo "Please set VERCEL_TOKEN in: Repository Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          export VERCEL_TOKEN="${{ secrets.VERCEL_TOKEN }}"
+          vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}" || {
             echo "⚠️ Warning: vercel pull failed. Continuing anyway..."
             echo "This might fail if the project is not linked to Vercel yet."
           }
@@ -46,14 +53,28 @@ jobs:
       - name: Build Project Artifacts
         run: |
           echo "Building project artifacts..."
-          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }} || {
+          # VERCEL_TOKEN 환경 변수 확인
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "❌ Error: VERCEL_TOKEN secret is not set in GitHub repository secrets"
+            echo "Please set VERCEL_TOKEN in: Repository Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          # 환경 변수로 토큰 전달 (더 안전)
+          export VERCEL_TOKEN="${{ secrets.VERCEL_TOKEN }}"
+          vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}" || {
             echo "❌ Build failed!"
             echo "Common causes:"
-            echo "1. Project not linked to Vercel - link it in Vercel dashboard first"
-            echo "2. Missing build configuration in vercel.json or package.json"
-            echo "3. Build dependencies not installed correctly"
+            echo "1. VERCEL_TOKEN secret is missing or invalid - check Repository Settings > Secrets"
+            echo "2. Project not linked to Vercel - link it in Vercel dashboard first"
+            echo "3. Missing build configuration in vercel.json or package.json"
+            echo "4. Build dependencies not installed correctly"
             exit 1
           }
         
       - name: Deploy Project Artifacts to Vercel
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "❌ Error: VERCEL_TOKEN secret is not set in GitHub repository secrets"
+            exit 1
+          fi
+          vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
