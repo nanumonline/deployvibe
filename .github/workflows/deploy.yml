@@ -1,13 +1,15 @@
-name: DeployVibe - Vite Build
+name: DeployVibe - Vercel Vite Build
 
 on:
   push:
     branches: [main, master]
-  workflow_dispatch: # 수동 실행 지원
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       
@@ -18,13 +20,40 @@ jobs:
           cache: 'npm'
       
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm install
       
-      - name: Build project
-        run: npm run build
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
       
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist
+      - name: Link Vercel Project (if not already linked)
+        run: |
+          if [ ! -f ".vercel/project.json" ]; then
+            echo "⚠️ Vercel project not linked. Attempting to link..."
+            echo "If this fails, please link the project manually via Vercel dashboard first."
+            vercel link --yes --token=${{ secrets.VERCEL_TOKEN }} || echo "⚠️ Project linking failed. Please link manually in Vercel dashboard."
+          else
+            echo "✅ Vercel project already linked"
+          fi
+      
+      - name: Pull Vercel Environment Information
+        run: |
+          echo "Pulling Vercel environment information..."
+          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }} || {
+            echo "⚠️ Warning: vercel pull failed. Continuing anyway..."
+            echo "This might fail if the project is not linked to Vercel yet."
+          }
+        
+      - name: Build Project Artifacts
+        run: |
+          echo "Building project artifacts..."
+          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }} || {
+            echo "❌ Build failed!"
+            echo "Common causes:"
+            echo "1. Project not linked to Vercel - link it in Vercel dashboard first"
+            echo "2. Missing build configuration in vercel.json or package.json"
+            echo "3. Build dependencies not installed correctly"
+            exit 1
+          }
+        
+      - name: Deploy Project Artifacts to Vercel
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
