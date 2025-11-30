@@ -55,9 +55,9 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   }
 
   if (!authenticated) {
-    // Redirect to landing page with return path
+    // Redirect to login page with return path
     const returnPath = location.pathname + location.search;
-    return <Navigate to={`/?redirect=${encodeURIComponent(returnPath)}`} replace />;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(returnPath)}`} replace />;
   }
 
   return <>{children}</>;

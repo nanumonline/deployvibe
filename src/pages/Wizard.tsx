@@ -1,15 +1,33 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Github, CheckCircle2, AlertCircle, Loader2, HelpCircle, ExternalLink, Copy } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ArrowRight, Github, CheckCircle2, AlertCircle, Loader2, HelpCircle, ExternalLink, Copy, Plus, Eye } from "lucide-react";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { RepoAnalyzer } from "@/components/RepoAnalyzer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { createProjectFromAnalysis } from "@/utils/github/project";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SelectGroup,
+  SelectLabel,
+} from "@/components/ui/select";
 import { supabase } from "@/utils/supabase/client";
+import { getIntegrationsByProvider, getIntegrations, type Integration } from "@/utils/integrations";
+import { DeployStrategyFactory } from "@/lib/deploy-strategy";
+import { createProjectFromAnalysis } from "@/utils/github/project";
+
+// API 서버 URL (환경 변수 또는 기본값)
+// API 서버가 없으면 클라이언트 사이드 함수로 fallback
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+const USE_API_SERVER = import.meta.env.VITE_USE_API_SERVER !== "false"; // 기본값: true (환경 변수로 제어 가능)
 
 type WizardStep = "input" | "analyzing" | "config";
 
@@ -24,7 +42,13 @@ const Wizard = () => {
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [error, setError] = useState<string>("");
   const [isDeploying, setIsDeploying] = useState(false);
-  const [vercelToken, setVercelToken] = useState("");
+  const [selectedProvider, setSelectedProvider] = useState<string>("vercel"); // 배포 프로바이더 선택
+  const [manualToken, setManualToken] = useState(""); // Fallback for manual token input
+  const [selectedIntegrationId, setSelectedIntegrationId] = useState<string>("");
+  const [integrations, setIntegrations] = useState<Integration[]>([]);
+  const [loadingIntegrations, setLoadingIntegrations] = useState(false);
+  const [useManualToken, setUseManualToken] = useState(false);
+  const [enablePreview, setEnablePreview] = useState(true); // 기본값: 프리뷰 활성화
   const { notify } = useNotifications();
 
   // 초기 Repo URL이 있으면 바로 분석 시작
@@ -78,14 +102,79 @@ const Wizard = () => {
     setAnalysisResult(data);
     setStep("config"); // 분석 완료 시 설정 화면으로 이동
     notify('success', 'Analysis Complete', `${data.repo.name} is ready for deployment`);
+    // Integration 목록 로드
+    loadIntegrations();
+  };
+
+  // 선택한 Provider의 integrations 로드
+  const loadIntegrations = async (provider?: string) => {
+    const targetProvider = provider || selectedProvider;
+    setLoadingIntegrations(true);
+    try {
+      const result = await getIntegrationsByProvider(targetProvider as Integration["provider"]);
+      if (result.error) {
+        console.warn("Failed to load integrations:", result.error);
+      } else {
+        setIntegrations(result.integrations);
+        // 기본적으로 첫 번째 integration 선택 (Integration 모드일 때만)
+        if (result.integrations.length > 0 && !useManualToken) {
+          setSelectedIntegrationId(result.integrations[0].id);
+        } else {
+          // Integration이 없으면 수동 토큰 모드로 전환
+          setSelectedIntegrationId("");
+        }
+      }
+    } catch (error: any) {
+      console.error("Error loading integrations:", error);
+    } finally {
+      setLoadingIntegrations(false);
+    }
+  };
+
+  // Provider 변경 핸들러
+  const handleProviderChange = (newProvider: string) => {
+    setSelectedProvider(newProvider);
+    setSelectedIntegrationId(""); // Integration 선택 초기화
+    setManualToken(""); // 수동 토큰 초기화
+    // 새로운 Provider의 integrations 로드
+    loadIntegrations(newProvider);
   };
 
   const handleDeploy = async () => {
-    if (!analysisResult || !repoUrl || !vercelToken.trim()) {
-      if (!vercelToken.trim()) {
-        notify('error', 'Token Required', 'Please enter your Vercel Access Token');
-      }
+    if (!analysisResult || !repoUrl) {
       return;
+    }
+
+    let tokenToUse = "";
+
+    // DeployStrategy 가져오기
+    const strategy = DeployStrategyFactory.getStrategy(selectedProvider);
+    if (!strategy) {
+      notify('error', 'Invalid Provider', `Unsupported provider: ${selectedProvider}`);
+      return;
+    }
+
+    // Integration ID 또는 수동 토큰 확인
+    let integrationIdToUse: string | undefined = undefined;
+    let secrets: Record<string, string> | undefined = undefined;
+
+    if (useManualToken) {
+      if (!manualToken.trim()) {
+        notify('error', 'Token Required', `Please enter your ${selectedProvider} Access Token`);
+        return;
+      }
+      // 수동 토큰 입력 시 envs로 전달
+      const secretMapping = strategy.getSecretMapping();
+      const primarySecretName = Object.keys(secretMapping)[0]; // 첫 번째 secret 이름
+      secrets = {};
+      secrets[primarySecretName] = manualToken.trim();
+    } else {
+      if (!selectedIntegrationId) {
+        notify('error', 'Integration Required', 'Please select a deployment provider or enter a token manually');
+        return;
+      }
+      // Integration ID만 전달 (백엔드에서 복호화)
+      integrationIdToUse = selectedIntegrationId;
     }
 
     setIsDeploying(true);
@@ -124,26 +213,146 @@ const Wizard = () => {
         return;
       }
 
-      // 통합 프로젝트 생성 (Secret 설정 + 워크플로우 생성 + DB 저장)
-      const result = await createProjectFromAnalysis(
-        repoUrl,
-        analysisResult,
-        {
-          VERCEL_TOKEN: vercelToken,
-        },
-        "vercel"
-      );
+      // API 서버 사용 여부 확인 및 fallback 로직
+      let useApiServer = USE_API_SERVER;
+      let result: any = null;
+
+      // API 서버를 사용하려고 시도 (실패 시 클라이언트 사이드로 fallback)
+      if (useApiServer) {
+        try {
+          const repoMatch = repoUrl.match(/github\.com\/([^\/]+)\/([^\/]+?)(?:\.git)?\/?$/);
+          if (!repoMatch) {
+            throw new Error('Invalid URL format');
+          }
+
+          const [, owner, name] = repoMatch;
+
+          // API 호출 시도 (타임아웃: 5초)
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+          const res = await fetch(`${API_BASE_URL}/project/create`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({
+              repo: {
+                owner,
+                name,
+                url: repoUrl,
+                default_branch: analysisResult.repo.default_branch || "main",
+              },
+              framework: analysisResult.analysis.framework,
+              integrationId: integrationIdToUse || undefined,
+              deployTarget: selectedProvider,
+              githubToken: session.provider_token,
+              envs: secrets,
+            }),
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+
+          if (!res.ok) {
+            // 404나 5xx 에러는 API 서버가 없거나 문제가 있는 경우
+            if (res.status === 404 || res.status >= 500) {
+              throw new Error(`API server unavailable: ${res.status}`);
+            }
+            // 4xx 에러 (404 제외)는 다른 문제이므로 그대로 던짐
+            throw new Error(`API request failed: ${res.status}`);
+          }
+
+          result = await res.json();
+        } catch (apiError: any) {
+          // API 서버 연결 실패 시 클라이언트 사이드로 fallback
+          const errorMessage = String(apiError.message || '');
+          const errorName = String(apiError.name || '');
+          const errorString = String(apiError);
+          
+          // 404나 연결 에러는 fallback
+          const isConnectionError = 
+            errorName === 'AbortError' ||
+            errorName === 'TimeoutError' ||
+            errorName === 'TypeError' ||
+            errorMessage.includes('Failed to fetch') ||
+            errorMessage.includes('ERR_CONNECTION_REFUSED') ||
+            errorMessage.includes('NetworkError') ||
+            errorMessage.includes('network') ||
+            errorMessage.includes('Connection refused') ||
+            errorMessage.includes('fetch failed') ||
+            errorMessage.includes('TypeError') ||
+            errorMessage.includes('API server unavailable') ||
+            errorMessage.includes('404') ||
+            errorString.includes('ERR_CONNECTION_REFUSED') ||
+            errorString.includes('Failed to fetch');
+
+          if (isConnectionError) {
+            console.warn("API server unavailable, falling back to client-side:", apiError);
+            notify(
+              'info',
+              'Using Client-Side Mode',
+              'API server is not available. Using client-side deployment instead.'
+            );
+            useApiServer = false;
+          } else {
+            // 다른 에러는 재발생
+            throw apiError;
+          }
+        }
+      }
+
+      // 클라이언트 사이드 함수 사용 (API 서버 실패 시 또는 기본값)
+      if (!useApiServer || !result) {
+        // 통합 프로젝트 생성 (Secret 설정 + 워크플로우 생성 + DB 저장)
+        result = await createProjectFromAnalysis(
+          repoUrl,
+          analysisResult,
+          secrets, // 수동 토큰 입력 시에만 사용
+          selectedProvider,
+          integrationIdToUse // Integration 선택 시 사용
+        );
+      }
 
       if (result.success) {
+        // 프리뷰 옵션이 활성화된 경우 프리뷰 배포 생성
+        if (enablePreview && result.projectId && analysisResult?.repo?.name) {
+          try {
+            const { triggerPreviewDeployment } = await import("@/utils/github/preview-deploy");
+            const previewResult = await triggerPreviewDeployment(result.projectId);
+            
+            if (previewResult.success) {
+              notify(
+                'success',
+                'Preview Created',
+                `Preview deployment is being created. Check the Preview tab in project details.`
+              );
+            } else {
+              console.warn("Preview deployment trigger failed:", previewResult.error);
+              notify(
+                'warning',
+                'Preview Partially Created',
+                'Preview record created but deployment trigger failed. You can create preview from the Preview tab.'
+              );
+            }
+          } catch (previewError) {
+            console.warn("Preview creation failed (non-critical):", previewError);
+            // 프리뷰 생성 실패는 치명적이지 않으므로 계속 진행
+          }
+        }
+
         notify(
           'success',
-          'Project Created Successfully',
-          `Your project has been set up with CI/CD pipeline! Project ID: ${result.projectId}`
+          enablePreview ? 'Project & Preview Created' : 'Project Created Successfully',
+          enablePreview
+            ? `Your project has been set up with CI/CD pipeline and preview deployment!`
+            : `Your project has been set up with CI/CD pipeline! Project ID: ${result.projectId}`
         );
 
-        // 성공 시 대시보드로 이동 (약간의 지연 후)
+        // 성공 시 방금 만든 프로젝트의 상세 페이지로 직행 🚀
         setTimeout(() => {
-          navigate(`/dashboard?new_project=${result.projectId}`);
+          navigate(`/dashboard/project/${result.projectId}`);
         }, 1500);
       } else {
         // 에러 메시지에 따라 다른 안내
@@ -368,50 +577,212 @@ const Wizard = () => {
                     )}
                   </div>
 
-                  {/* Vercel Token Input */}
+                  {/* Deployment Provider Selection */}
                   <div className="bg-zinc-950 p-4 rounded-lg border border-zinc-800 mb-6">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
                         <label className="text-sm font-medium text-zinc-300">
-                          Vercel Access Token
+                          Deployment Provider
                         </label>
                         <HelpCircle className="w-4 h-4 text-zinc-500" />
                       </div>
-                      <a
-                        href="https://vercel.com/account/tokens"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-purple-400 hover:text-purple-300 hover:underline transition-colors flex items-center gap-1"
+                      <Link
+                        to="/dashboard/settings"
+                        className="text-xs text-purple-400 hover:text-purple-300 hover:underline flex items-center gap-1"
                       >
-                        Get Token <ExternalLink className="w-3 h-3" />
-                      </a>
+                        Manage Keys
+                        <ExternalLink className="w-3 h-3" />
+                      </Link>
                     </div>
-                    <Input
-                      type="password"
-                      placeholder="vercel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 또는 xxxxxxxxxxxxxx"
-                      value={vercelToken}
-                      onChange={(e) => {
-                        setVercelToken(e.target.value);
-                        setError(""); // 입력 시 에러 초기화
-                      }}
-                      disabled={isDeploying}
-                      className="bg-black border-zinc-800 text-foreground focus-visible:ring-purple-500/50 font-mono text-sm"
-                    />
-                    {vercelToken && vercelToken.length < 20 && (
-                      <p className="text-xs text-yellow-500/80 mt-1">
-                        ⚠️ Token seems too short. Please check if you copied the complete token.
-                      </p>
-                    )}
-                    <div className="mt-2 space-y-1">
-                      <p className="text-xs text-zinc-500">
-                        🔒 We encrypt this token and store it ONLY in your GitHub Repository Secrets.
-                      </p>
-                      <p className="text-xs text-purple-400/80">
-                        📍 This token will be automatically registered as <code className="bg-zinc-900 px-1 rounded">VERCEL_TOKEN</code> in your GitHub Repository Secrets when you click "Confirm & Deploy".
-                      </p>
-                      <p className="text-xs text-yellow-500/80">
-                        ⚠️ Never share your token publicly. If exposed, revoke it immediately.
-                      </p>
+
+                    {/* Provider 선택 */}
+                    <div className="mb-4">
+                      <Label className="text-xs text-zinc-400 mb-2 block">
+                        Select Provider
+                      </Label>
+                      <Select
+                        value={selectedProvider}
+                        onValueChange={handleProviderChange}
+                        disabled={isDeploying}
+                      >
+                        <SelectTrigger className="bg-black border-zinc-800 text-foreground">
+                          <SelectValue placeholder="Select deployment provider" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-zinc-900 border-zinc-800">
+                          <SelectItem value="vercel" className="text-white">
+                            <span className="flex items-center gap-2">
+                              <span className="text-xl">▲</span>
+                              <span>Vercel</span>
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="netlify" className="text-white">
+                            <span className="flex items-center gap-2">
+                              <span className="text-[#00C7B7] font-bold">N</span>
+                              <span>Netlify</span>
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="cloudflare" className="text-white">
+                            <span className="flex items-center gap-2">
+                              <span className="text-orange-500">☁</span>
+                              <span>Cloudflare Pages</span>
+                            </span>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Integration 선택 또는 수동 토큰 입력 선택 */}
+                    <div className="space-y-4">
+                      {!useManualToken && (
+                        <div>
+                          <Label className="text-xs text-zinc-400 mb-2 block">
+                            Select {selectedProvider.charAt(0).toUpperCase() + selectedProvider.slice(1)} Integration
+                          </Label>
+                          {loadingIntegrations ? (
+                            <div className="flex items-center gap-2 text-zinc-500 text-sm py-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading integrations...
+                            </div>
+                          ) : integrations.length > 0 ? (
+                            <Select
+                              value={selectedIntegrationId}
+                              onValueChange={setSelectedIntegrationId}
+                              disabled={isDeploying}
+                            >
+                              <SelectTrigger className="bg-black border-zinc-800 text-foreground">
+                                <SelectValue placeholder={`Select a ${selectedProvider} integration`} />
+                              </SelectTrigger>
+                              <SelectContent className="bg-zinc-900 border-zinc-800">
+                                <SelectGroup>
+                                  <SelectLabel className="capitalize">{selectedProvider}</SelectLabel>
+                                  {integrations.map((integration) => (
+                                    <SelectItem
+                                      key={integration.id}
+                                      value={integration.id}
+                                      className="text-white"
+                                    >
+                                      <span className="flex items-center gap-2">
+                                        <span className="capitalize font-bold text-purple-400">
+                                          [{integration.provider}]
+                                        </span>
+                                        <span>{integration.alias}</span>
+                                      </span>
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded text-sm text-yellow-400">
+                              No {selectedProvider} integrations found.{" "}
+                              <Link
+                                to="/dashboard/settings"
+                                className="underline hover:text-yellow-300"
+                              >
+                                Add one in Settings
+                              </Link>{" "}
+                              or use manual token input below.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* 수동 토큰 입력 옵션 */}
+                      {useManualToken && (
+                        <div>
+                          <Label className="text-xs text-zinc-400 mb-2 block">
+                            {selectedProvider.charAt(0).toUpperCase() + selectedProvider.slice(1)} Access Token
+                          </Label>
+                          <Input
+                            type="password"
+                            placeholder={
+                              selectedProvider === "vercel"
+                                ? "vercel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                                : selectedProvider === "netlify"
+                                ? "netlify_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                                : "Your access token"
+                            }
+                            value={manualToken}
+                            onChange={(e) => {
+                              setManualToken(e.target.value);
+                              setError("");
+                            }}
+                            disabled={isDeploying}
+                            className="bg-black border-zinc-800 text-foreground focus-visible:ring-purple-500/50 font-mono text-sm"
+                          />
+                          {manualToken && manualToken.length < 20 && (
+                            <p className="text-xs text-yellow-500/80 mt-1">
+                              ⚠️ Token seems too short. Please check if you copied the complete token.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* 토글 버튼 */}
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const newMode = !useManualToken;
+                            setUseManualToken(newMode);
+                            if (newMode) {
+                              // 수동 토큰 모드로 전환: Integration 선택 해제
+                              setSelectedIntegrationId("");
+                            } else {
+                              // Integration 모드로 전환: 토큰 입력 초기화
+                              setManualToken("");
+                              // 첫 번째 Integration 자동 선택
+                              if (integrations.length > 0) {
+                                setSelectedIntegrationId(integrations[0].id);
+                              }
+                            }
+                          }}
+                          className="text-xs border-zinc-700"
+                        >
+                          {useManualToken ? (
+                            <>
+                              <Plus className="w-3 h-3 mr-1" />
+                              Use Integration Instead
+                            </>
+                          ) : (
+                            <>
+                              <ExternalLink className="w-3 h-3 mr-1" />
+                              Enter Token Manually
+                            </>
+                          )}
+                        </Button>
+                        {!useManualToken && integrations.length === 0 && (
+                          <Link to="/dashboard/settings">
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs bg-purple-600 hover:bg-purple-700"
+                            >
+                              <Plus className="w-3 h-3 mr-1" />
+                              Add Integration
+                            </Button>
+                          </Link>
+                        )}
+                      </div>
+
+                      <div className="mt-2 space-y-1">
+                        <p className="text-xs text-zinc-500">
+                          🔒 We will use the secure token stored in your account to configure CI/CD.
+                        </p>
+                        <p className="text-xs text-purple-400/80">
+                          📍 The token will be automatically registered as{" "}
+                          <code className="bg-zinc-900 px-1 rounded">
+                            {(() => {
+                              const strategy = DeployStrategyFactory.getStrategy(selectedProvider);
+                              const secretMapping = strategy.getSecretMapping();
+                              return Object.keys(secretMapping)[0] || "TOKEN";
+                            })()}
+                          </code> in your
+                          GitHub Repository Secrets when you click "Confirm & Deploy".
+                        </p>
+                      </div>
                     </div>
 
                     {/* 가이드 Accordion */}
@@ -420,122 +791,163 @@ const Wizard = () => {
                         <AccordionTrigger className="text-xs text-zinc-400 hover:text-zinc-300 py-2">
                           <span className="flex items-center gap-2">
                             <HelpCircle className="w-3 h-3" />
-                            How to get your Vercel Access Token?
+                            How to get your {selectedProvider.charAt(0).toUpperCase() + selectedProvider.slice(1)} Access Token?
                           </span>
                         </AccordionTrigger>
                         <AccordionContent className="text-xs text-zinc-400 space-y-3 pt-2">
-                          <div className="space-y-2">
-                            <div className="flex items-start gap-2">
-                              <span className="text-purple-400 font-semibold min-w-[20px]">1.</span>
-                              <div>
-                                <p>Visit the Vercel Tokens page:</p>
-                                <a
-                                  href="https://vercel.com/account/tokens"
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-purple-400 hover:text-purple-300 underline inline-flex items-center gap-1 mt-1"
-                                >
-                                  https://vercel.com/account/tokens
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              </div>
-                            </div>
-                            <div className="flex items-start gap-2">
-                              <span className="text-purple-400 font-semibold min-w-[20px]">2.</span>
-                              <p>Click <strong className="text-zinc-300">"Create Token"</strong> button</p>
-                            </div>
-                            <div className="flex items-start gap-2">
-                              <span className="text-purple-400 font-semibold min-w-[20px]">3.</span>
-                              <div>
-                                <p>Give it a name (e.g., "DeployVibe") and set expiration:</p>
-                                <p className="text-zinc-500 mt-1">• No expiration (recommended for CI/CD)</p>
-                                <p className="text-zinc-500">• Or set a custom expiration date</p>
-                                <div className="bg-zinc-900/50 p-2 rounded border border-zinc-800 mt-2">
-                                  <p className="text-zinc-300 text-xs font-semibold mb-1">🔑 Scope 설정:</p>
-                                  <p className="text-zinc-400 text-xs">• <strong>Full Account Access</strong> (권장) - 모든 프로젝트 배포 가능</p>
-                                  <p className="text-zinc-400 text-xs mt-1">• 또는 특정 프로젝트/팀 선택 - 제한된 권한</p>
-                                  <p className="text-zinc-500 text-xs mt-2 italic">
-                                    💡 GitHub Actions에서 배포하려면 프로젝트 읽기/쓰기 권한이 필요합니다.
-                                  </p>
+                          {selectedProvider === "vercel" && (
+                            <>
+                              <div className="space-y-2">
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">1.</span>
+                                  <div>
+                                    <p>Visit the Vercel Tokens page:</p>
+                                    <a
+                                      href="https://vercel.com/account/tokens"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-purple-400 hover:text-purple-300 underline inline-flex items-center gap-1 mt-1"
+                                    >
+                                      https://vercel.com/account/tokens
+                                      <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">2.</span>
+                                  <p>Click <strong className="text-zinc-300">"Create Token"</strong> button</p>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">3.</span>
+                                  <div>
+                                    <p>Give it a name (e.g., "DeployVibe") and set expiration:</p>
+                                    <p className="text-zinc-500 mt-1">• No expiration (recommended for CI/CD)</p>
+                                    <p className="text-zinc-500">• Or set a custom expiration date</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">4.</span>
+                                  <div>
+                                    <p>Click <strong className="text-zinc-300">"Create"</strong> and copy the token</p>
+                                    <p className="text-zinc-500 mt-1 italic">
+                                      ⚠️ Important: Copy it now! You won't be able to see it again.
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">5.</span>
+                                  <p>Paste the token in the field above</p>
                                 </div>
                               </div>
-                            </div>
-                            <div className="flex items-start gap-2">
-                              <span className="text-purple-400 font-semibold min-w-[20px]">4.</span>
-                              <div>
-                                <p>Click <strong className="text-zinc-300">"Create"</strong> and copy the token</p>
-                                <p className="text-zinc-500 mt-1 italic">
-                                  ⚠️ Important: Copy it now! You won't be able to see it again.
+                              <div className="bg-zinc-900/50 p-3 rounded border border-zinc-800 mt-3">
+                                <p className="text-zinc-300 font-semibold mb-1">💡 Token Format:</p>
+                                <p className="text-zinc-400 font-mono text-xs break-all">
+                                  vercel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
                                 </p>
                               </div>
-                            </div>
-                            <div className="flex items-start gap-2">
-                              <span className="text-purple-400 font-semibold min-w-[20px]">5.</span>
-                              <p>Paste the token in the field above</p>
-                            </div>
-                          </div>
-                          <div className="bg-zinc-900/50 p-3 rounded border border-zinc-800 mt-3">
-                            <p className="text-zinc-300 font-semibold mb-1">💡 Token Format:</p>
-                            <p className="text-zinc-400 font-mono text-xs break-all">
-                              vercel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-                            </p>
-                            <p className="text-zinc-500 text-xs mt-2">
-                              ✅ <strong>전체 토큰을 입력하세요</strong>
-                            </p>
-                            <p className="text-zinc-500 text-xs mt-1">
-                              • 대부분의 토큰은 <code className="bg-zinc-950 px-1 rounded">vercel_</code>로 시작합니다
-                            </p>
-                            <p className="text-zinc-500 text-xs mt-1">
-                              • 일부 토큰은 접두사 없이 시작할 수 있습니다
-                            </p>
-                            <p className="text-zinc-500 text-xs mt-1">
-                              • Vercel에서 복사한 전체 토큰을 그대로 붙여넣으세요
-                            </p>
-                          </div>
-                          <div className="bg-blue-900/20 p-3 rounded border border-blue-800/30 mt-3">
-                            <p className="text-blue-300 font-semibold mb-2 text-xs">🔑 Scope 설정 가이드:</p>
-                            <div className="space-y-2 text-xs">
-                              <div>
-                                <p className="text-blue-200 font-medium">✅ 권장: Full Account Access</p>
-                                <p className="text-blue-400/80 mt-1">
-                                  • 모든 프로젝트에 배포 가능
-                                </p>
-                                <p className="text-blue-400/80">
-                                  • 새로운 프로젝트도 자동으로 배포 가능
-                                </p>
-                                <p className="text-blue-400/80">
-                                  • GitHub Actions에서 가장 유연하게 사용 가능
-                                </p>
+                            </>
+                          )}
+                          {selectedProvider === "netlify" && (
+                            <>
+                              <div className="space-y-2">
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">1.</span>
+                                  <div>
+                                    <p>Visit the Netlify User Settings:</p>
+                                    <a
+                                      href="https://app.netlify.com/user/applications#personal-access-tokens"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-purple-400 hover:text-purple-300 underline inline-flex items-center gap-1 mt-1"
+                                    >
+                                      https://app.netlify.com/user/applications
+                                      <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">2.</span>
+                                  <p>Click <strong className="text-zinc-300">"New access token"</strong> button</p>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">3.</span>
+                                  <p>Give it a description and click <strong className="text-zinc-300">"Generate token"</strong></p>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">4.</span>
+                                  <div>
+                                    <p>Copy the token immediately</p>
+                                    <p className="text-zinc-500 mt-1 italic">
+                                      ⚠️ Important: Copy it now! You won't be able to see it again.
+                                    </p>
+                                  </div>
+                                </div>
                               </div>
-                              <div className="border-t border-blue-800/30 pt-2 mt-2">
-                                <p className="text-blue-200 font-medium">⚠️ 제한된 권한 (선택사항):</p>
-                                <p className="text-blue-400/80 mt-1">
-                                  • 특정 프로젝트/팀만 선택 가능
-                                </p>
-                                <p className="text-blue-400/80">
-                                  • 선택한 프로젝트에만 배포 가능
-                                </p>
-                                <p className="text-blue-400/80">
-                                  • 보안이 중요한 경우 사용
-                                </p>
+                            </>
+                          )}
+                          {selectedProvider === "cloudflare" && (
+                            <>
+                              <div className="space-y-2">
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">1.</span>
+                                  <div>
+                                    <p>Visit Cloudflare API Tokens page:</p>
+                                    <a
+                                      href="https://dash.cloudflare.com/profile/api-tokens"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-purple-400 hover:text-purple-300 underline inline-flex items-center gap-1 mt-1"
+                                    >
+                                      https://dash.cloudflare.com/profile/api-tokens
+                                      <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">2.</span>
+                                  <p>Click <strong className="text-zinc-300">"Create Token"</strong></p>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">3.</span>
+                                  <p>Select <strong className="text-zinc-300">"Edit Cloudflare Workers"</strong> template or create custom token with Pages permissions</p>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <span className="text-purple-400 font-semibold min-w-[20px]">4.</span>
+                                  <p>Copy the token and your Account ID</p>
+                                </div>
                               </div>
-                              <div className="border-t border-blue-800/30 pt-2 mt-2">
-                                <p className="text-blue-200 font-medium">📋 필요한 권한:</p>
-                                <p className="text-blue-400/80 mt-1">
-                                  • 프로젝트 읽기 (Read)
-                                </p>
-                                <p className="text-blue-400/80">
-                                  • 프로젝트 쓰기/배포 (Write/Deploy)
-                                </p>
-                                <p className="text-blue-400/80">
-                                  • 환경 변수 읽기 (Environment Variables)
-                                </p>
-                              </div>
-                            </div>
-                          </div>
+                            </>
+                          )}
+                          <p className="text-zinc-500 text-xs mt-3">
+                            ✅ <strong>전체 토큰을 입력하세요</strong>
+                          </p>
                         </AccordionContent>
                       </AccordionItem>
                     </Accordion>
+                  </div>
+
+                  {/* Preview Option */}
+                  <div className="bg-zinc-950 p-4 rounded-lg border border-zinc-800 mb-6">
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="enable-preview"
+                        checked={enablePreview}
+                        onCheckedChange={(checked) => setEnablePreview(checked === true)}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1">
+                        <label
+                          htmlFor="enable-preview"
+                          className="text-sm font-medium text-foreground cursor-pointer flex items-center gap-2"
+                        >
+                          <Eye className="w-4 h-4 text-purple-400" />
+                          배포 전 프리뷰 (Preview before deployment)
+                        </label>
+                        <p className="text-xs text-zinc-400 mt-1">
+                          배포 전에 사이트를 미리 확인할 수 있습니다. 프리뷰 URL에서 확인 후 실제 배포로 진행하세요.
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="flex justify-end gap-3">
@@ -548,18 +960,32 @@ const Wizard = () => {
                     </Button>
                     <Button
                       onClick={handleDeploy}
-                      disabled={isDeploying || !vercelToken.trim()}
+                      disabled={
+                        isDeploying || 
+                        (useManualToken 
+                          ? !manualToken.trim() 
+                          : (integrations.length > 0 && !selectedIntegrationId))
+                      }
                       className="bg-purple-600 hover:bg-purple-700 text-white px-8 relative overflow-hidden min-w-[180px] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isDeploying ? (
                         <>
                           <span className="absolute inset-0 bg-white/20 animate-pulse" />
                           <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
-                          Provisioning CI/CD...
+                          {enablePreview ? "Creating Preview..." : "Provisioning CI/CD..."}
                         </>
                       ) : (
                         <>
-                          Confirm & Deploy 🚀
+                          {enablePreview ? (
+                            <>
+                              <Eye className="mr-2 h-4 w-4 inline" />
+                              Preview & Deploy 🚀
+                            </>
+                          ) : (
+                            <>
+                              Confirm & Deploy 🚀
+                            </>
+                          )}
                         </>
                       )}
                     </Button>

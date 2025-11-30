@@ -1,5 +1,5 @@
-import { useState, Suspense } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useEffect, Suspense } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Github, Mail, ArrowRight, Loader2, Command } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,12 +21,27 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isGitHubLoading, setIsGitHubLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
+  // 현재 로그인된 사용자 확인
+  useEffect(() => {
+    const checkUser = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      setCurrentUser(user);
+    };
+    checkUser();
+  }, []);
+
   // 랜딩 페이지에서 넘어온 repo URL 및 리다이렉트 경로 확인
-  const next = searchParams.get("next") || "/dashboard";
+  // redirect 파라미터 (보호된 페이지 접근 시) 또는 next 파라미터 (랜딩 페이지에서) 우선순위
+  const redirectParam = searchParams.get("redirect");
+  const nextParam = searchParams.get("next");
+  const next = redirectParam || nextParam || "/dashboard";
   const repoParam = searchParams.get("repo");
   const redirectUrl = repoParam
     ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(
@@ -36,11 +51,22 @@ function LoginForm() {
 
   const handleGitHubLogin = async () => {
     setIsGitHubLoading(true);
+    
+    // 기존 세션이 있으면 먼저 로그아웃 (다른 계정으로 전환 가능하도록)
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      await supabase.auth.signOut();
+    }
+    
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "github",
       options: {
         redirectTo: redirectUrl,
         scopes: "repo workflow", // Private repo 및 workflow 접근을 위해 필수
+        // GitHub에서 계정 선택 화면 표시 (다른 계정으로 전환 가능)
+        queryParams: {
+          prompt: "select_account", // GitHub OAuth에서 계정 선택 옵션
+        },
       },
     });
 
@@ -52,6 +78,7 @@ function LoginForm() {
       });
       setIsGitHubLoading(false);
     }
+    // 성공하면 GitHub OAuth 페이지로 리다이렉트되므로 여기서 로딩 상태는 유지
   };
 
   const handleEmailLogin = async (e: React.FormEvent) => {
@@ -84,18 +111,28 @@ function LoginForm() {
   return (
     <Card className="w-full max-w-md border-zinc-800 bg-zinc-900/50 backdrop-blur-xl shadow-2xl">
       <CardHeader className="space-y-1 text-center">
-        <div className="flex justify-center mb-4">
-          <div className="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center">
+        <Link to="/" className="flex justify-center mb-4 hover:opacity-80 transition-opacity">
+          <div className="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer">
             <Logo size={48} className="w-full h-full" />
           </div>
-        </div>
+        </Link>
         <CardTitle className="text-2xl font-bold tracking-tight text-white">
           Welcome back
         </CardTitle>
         <CardDescription className="text-zinc-400">
-          Sign in to deploy your vibe to production.
+          {currentUser
+            ? `Currently logged in as ${currentUser.email || currentUser.user_metadata?.user_name || "User"}. You can switch to a different account.`
+            : "Sign in to deploy your vibe to production."}
         </CardDescription>
       </CardHeader>
+      {currentUser && (
+        <div className="px-6 pb-4">
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3 text-xs text-yellow-500">
+            <p className="font-medium mb-1">💡 Switch Account</p>
+            <p>To use a different GitHub account or login method, click the button below to start fresh.</p>
+          </div>
+        </div>
+      )}
       <CardContent className="space-y-4">
         {/* GitHub Login Button */}
         <Button
@@ -109,7 +146,7 @@ function LoginForm() {
           ) : (
             <Github className="mr-2 h-4 w-4 group-hover:text-purple-400 transition-colors" />
           )}
-          Continue with GitHub
+          {currentUser ? "Switch GitHub Account" : "Continue with GitHub"}
         </Button>
 
         <div className="relative">
@@ -160,8 +197,8 @@ function LoginForm() {
         </p>
         <p>
           By clicking continue, you agree to our{" "}
-          <span className="underline hover:text-white cursor-pointer">Terms of Service</span> and{" "}
-          <span className="underline hover:text-white cursor-pointer">Privacy Policy</span>.
+          <Link to="/terms" className="underline hover:text-white transition-colors">Terms of Service</Link> and{" "}
+          <Link to="/privacy" className="underline hover:text-white transition-colors">Privacy Policy</Link>.
         </p>
       </CardFooter>
     </Card>

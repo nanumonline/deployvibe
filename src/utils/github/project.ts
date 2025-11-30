@@ -3,6 +3,8 @@ import { supabase } from "@/utils/supabase/client";
 import { encryptSecret } from "@/lib/github-secret";
 import { getWorkflowTemplate } from "@/lib/templates";
 import { encodeBase64 } from "@/lib/base64";
+import { DeployStrategyFactory } from "@/lib/deploy-strategy";
+import { getDecryptedToken } from "@/utils/integrations";
 
 export interface CreateProjectParams {
   repo: {
@@ -12,7 +14,8 @@ export interface CreateProjectParams {
     url: string; // e.g., https://github.com/owner/name
   };
   framework: string;
-  envs?: Record<string, string>; // e.g., { VERCEL_TOKEN: "..." }
+  envs?: Record<string, string>; // e.g., { VERCEL_TOKEN: "..." } - 직접 토큰 전달 시 사용
+  integrationId?: string; // Integration ID - 백엔드에서 복호화
   deploy_target?: string; // e.g., "vercel"
 }
 
@@ -106,7 +109,19 @@ export async function createProject(
       auth: providerToken,
     });
 
-    // 4. GitHub Repo의 Public Key 가져오기 (암호화용)
+    // 4. DeployStrategy 가져오기 (Secret 매핑과 워크플로우 템플릿에 사용)
+    // Integration ID가 있으면 나중에 provider를 확인하고 업데이트할 수 있음
+    let deployTarget = params.deploy_target || "vercel";
+    let strategy = DeployStrategyFactory.getStrategy(deployTarget);
+    
+    if (!strategy) {
+      return {
+        success: false,
+        error: `Unsupported deploy target: ${deployTarget}. Please use one of: ${DeployStrategyFactory.getSupportedProviders().join(", ")}`,
+      };
+    }
+
+    // 5. GitHub Repo의 Public Key 가져오기 (암호화용)
     let publicKey: { key_id: string; key: string } | null = null;
 
     if (params.envs && Object.keys(params.envs).length > 0) {
@@ -127,17 +142,86 @@ export async function createProject(
       }
     }
 
-    // 5. Secret 암호화 및 업로드
-    if (publicKey && params.envs) {
-      for (const [secretName, secretValue] of Object.entries(params.envs)) {
+    // 6. Secret 암호화 및 업로드 (DeployStrategy 사용)
+    // ============================================
+    // 백엔드 복호화 로직: Integration ID가 제공되면 토큰을 복호화하여 사용
+    // ============================================
+    let secretsToUpload: Record<string, string> = {};
+    
+    if (params.integrationId) {
+      // ============================================
+      // Integration 정보 조회 및 토큰 복호화
+      // ============================================
+      
+      // 1. Integration 정보 조회 (provider 확인용)
+      const { data: integration, error: integrationError } = await supabase
+        .from("integrations")
+        .select("*")
+        .eq("id", params.integrationId)
+        .single();
+      
+      if (integrationError || !integration) {
+        return {
+          success: false,
+          error: integrationError?.message || "Integration not found",
+        };
+      }
+      
+      // 2. Integration의 provider와 deploy_target 일치 여부 확인 및 업데이트
+      if (integration.provider !== deployTarget) {
+        console.warn(
+          `Integration provider (${integration.provider}) does not match deploy_target (${deployTarget}). Using integration provider.`
+        );
+        // deployTarget과 strategy를 integration.provider로 업데이트
+        deployTarget = integration.provider;
+        strategy = DeployStrategyFactory.getStrategy(deployTarget);
+      }
+      
+      // 3. Integration에서 토큰 복호화 (백엔드에서 처리)
+      // 암호화된 토큰(encrypted_token) -> 평문 토큰으로 복호화
+      const tokenResult = await getDecryptedToken(params.integrationId);
+      if (tokenResult.error || !tokenResult.token) {
+        return {
+          success: false,
+          error: tokenResult.error || "Failed to retrieve token from integration",
+        };
+      }
+      
+      // 4. DeployStrategy를 사용하여 Provider별 Secret 이름 결정
+      // Vercel -> VERCEL_TOKEN, Netlify -> NETLIFY_AUTH_TOKEN 등
+      const secretMapping = strategy.getSecretMapping();
+      const primarySecretName = Object.keys(secretMapping)[0] || "TOKEN";
+      
+      secretsToUpload[primarySecretName] = tokenResult.token;
+      
+      console.log(`✅ Token decrypted from integration: ${integration.alias} (${integration.provider})`);
+    } else if (params.envs) {
+      // ============================================
+      // 직접 envs를 제공한 경우 (수동 토큰 입력)
+      // ============================================
+      secretsToUpload = params.envs;
+    }
+    
+    if (publicKey && Object.keys(secretsToUpload).length > 0) {
+      if (!strategy) {
+        console.error("Strategy is not defined! deployTarget:", deployTarget);
+        throw new Error(`Strategy is not defined for deploy target: ${deployTarget}`);
+      }
+      const secretMapping = strategy.getSecretMapping();
+      
+      for (const [envName, envValue] of Object.entries(secretsToUpload)) {
         try {
           // 토큰 유효성 검사 (빈 값 체크)
-          if (!secretValue || !secretValue.trim()) {
-            console.warn(`Secret ${secretName} is empty, skipping...`);
+          if (!envValue || !envValue.trim()) {
+            console.warn(`Environment variable ${envName} is empty, skipping...`);
             continue;
           }
 
-          const encryptedValue = await encryptSecret(publicKey.key, secretValue);
+          // DeployStrategy의 Secret 매핑을 사용하여 GitHub Secret 이름 결정
+          // envName이 매핑에 있으면 매핑된 이름 사용, 없으면 원래 이름 사용
+          const secretName = secretMapping[envName] || envName;
+
+          const encryptedValue = await encryptSecret(publicKey.key, envValue);
 
           await octokit.actions.createOrUpdateRepoSecret({
             owner: params.repo.owner,
@@ -146,9 +230,11 @@ export async function createProject(
             encrypted_value: encryptedValue,
             key_id: publicKey.key_id,
           });
+
+          console.log(`✅ Secret ${secretName} has been set successfully.`);
         } catch (error: any) {
           // 보안: 토큰 값은 로그에 기록하지 않음
-          console.error(`Failed to set secret ${secretName}:`, {
+          console.error(`Failed to set secret for ${envName}:`, {
             message: error.message,
             status: error.status,
             response: error.response?.data,
@@ -157,7 +243,7 @@ export async function createProject(
           
           // 암호화 오류인 경우 더 명확한 메시지
           if (error.message?.includes("encrypt") || error.message?.includes("sodium")) {
-            throw new Error(`Failed to encrypt secret ${secretName}. Please check your token format.`);
+            throw new Error(`Failed to encrypt secret for ${envName}. Please check your token format.`);
           }
           
           // Secret 설정 실패는 경고만 하고 계속 진행
@@ -390,34 +476,43 @@ export async function createProject(
         console.warn("Could not verify repository ownership, proceeding anyway:", e.message);
       }
 
-      // 기존 파일 확인 (404는 정상 - 파일이 없으므로)
+      // 6. 워크플로우 템플릿 결정 및 파일 생성
+      // Provider 정보를 넘겨서 템플릿을 선택 (vercel vs netlify)
+      // Integration이 있으면 그 provider를 사용, 없으면 deployTarget 사용
+      const content = strategy.getWorkflowTemplate(params.framework);
+      const workflowPath = ".github/workflows/deploy.yml";
+
+      // 1. 파일 존재 여부 확인 (SHA 확보용)
       try {
         const { data: existingFile } = await octokit.repos.getContent({
           owner: params.repo.owner,
           repo: params.repo.name,
-          path: ".github/workflows/deploy.yml",
+          path: workflowPath,
           ref: defaultBranch,
         });
 
-        if (!Array.isArray(existingFile) && existingFile.sha) {
+        // 파일이 이미 존재하면 SHA 저장 (덮어쓰기 위해)
+        if (existingFile && !Array.isArray(existingFile) && existingFile.sha) {
           workflowSha = existingFile.sha;
+          console.log("ℹ️ Existing workflow file found. It will be updated.");
         }
-      } catch (e: any) {
-        // 파일이 없으면 무시 (새로 생성)
-        // 404 에러는 정상적인 경우 (파일이 없는 경우)
-        if (e.status !== 404) {
-          console.warn("Failed to check existing workflow file:", {
-            status: e.status,
-            message: e.message,
+      } catch (error: any) {
+        // 404는 파일이 없다는 뜻이므로 에러가 아님 -> 무시하고 진행
+        if (error.status === 404) {
+          // 404는 정상 - 워크플로우 파일이 아직 없음 (새로 생성해야 함)
+          console.log("ℹ️ No existing workflow file found. This is normal - creating a new one.");
+          // workflowSha는 undefined로 유지 (새 파일 생성)
+        } else {
+          // 404 이외의 에러(권한 문제 등)는 진짜 에러임
+          console.error("❌ Error checking file existence:", {
+            status: error.status,
+            message: error.message,
           });
+          throw error;
         }
       }
 
-      // 워크플로우 템플릿 가져오기
-      const content = getWorkflowTemplate(params.framework);
-      const workflowPath = ".github/workflows/deploy.yml";
-
-      // 파일 생성 또는 업데이트
+      // 2. 파일 생성 또는 업데이트 (PUT)
       // 주의: GitHub API는 리포지토리에 최소한 하나의 커밋이 있어야 파일을 생성할 수 있음
       try {
         const createResult = await octokit.repos.createOrUpdateFileContents({
@@ -425,15 +520,15 @@ export async function createProject(
           repo: params.repo.name,
           path: workflowPath,
           message: "ci: setup DeployVibe automation pipeline 🚀",
-          content: encodeBase64(content),
+          content: encodeBase64(content), // 브라우저 환경 호환 Base64 인코딩
           branch: defaultBranch,
-          ...(workflowSha && { sha: workflowSha }),
+          ...(workflowSha && { sha: workflowSha }), // sha가 있으면 업데이트, 없으면 신규 생성
         });
-        
+
         // 파일 생성 성공 확인
         if (createResult.data.commit) {
           workflowCreated = true;
-          console.log(`✅ Workflow file created successfully: ${workflowPath}`);
+          console.log(`✅ Workflow file created/updated successfully: ${workflowPath}`);
           
           // 실제로 파일이 생성되었는지 확인 (2초 후)
           await new Promise(resolve => setTimeout(resolve, 2000));
@@ -452,12 +547,17 @@ export async function createProject(
             console.warn("⚠️ Could not verify workflow file creation:", verifyError.message);
             // 검증 실패는 경고만 하고 계속 진행
           }
+          
+          // ✨ 중요: 성공했으면 여기서 함수가 계속 진행 (에러 처리 블록으로 가지 않음)
+        } else {
+          // commit이 없으면 실패로 간주
+          workflowCreated = false;
+          throw new Error("Workflow file creation returned no commit data");
         }
       } catch (createError: any) {
         workflowCreated = false;
-        console.error("❌ Failed to create workflow file:", {
+        console.error(`❌ Failed to create workflow file: ${createError.message}`, {
           status: createError.status,
-          message: createError.message,
           response: createError.response?.data,
         });
         
@@ -599,9 +699,10 @@ export async function createProject(
           repo_owner: params.repo.owner,
           repo_name: params.repo.name,
           framework: params.framework,
-          deploy_target: params.deploy_target || "vercel",
+          deploy_target: deployTarget, // Integration provider 또는 params.deploy_target 사용
           default_branch: params.repo.default_branch || defaultBranch,
-          // 실제 배포 URL은 나중에 업데이트 (Vercel API 연동 시)
+          // 배포 URL 추정 (DeployStrategy 사용)
+          deployment_url: strategy.estimateDeploymentUrl(params.repo.name, params.repo.name),
           status: "pending", // 초기 상태
         })
         .select()
@@ -677,8 +778,9 @@ export async function createProject(
  * 
  * @param repoUrl - GitHub repository URL
  * @param analysisResult - 리포지토리 분석 결과
- * @param envs - 환경 변수 (선택사항)
+ * @param envs - 환경 변수 (선택사항, 수동 토큰 입력 시 사용)
  * @param deployTarget - 배포 대상 (기본값: "vercel")
+ * @param integrationId - Integration ID (선택사항, Integration 선택 시 사용)
  * @returns 생성 결과
  */
 export async function createProjectFromAnalysis(
@@ -693,7 +795,8 @@ export async function createProjectFromAnalysis(
     };
   },
   envs?: Record<string, string>,
-  deployTarget: string = "vercel"
+  deployTarget: string = "vercel",
+  integrationId?: string
 ): Promise<CreateProjectResult> {
   // URL에서 owner와 name 추출
   const match = repoUrl.match(/github\.com\/([^\/]+)\/([^\/]+?)(?:\.git)?\/?$/);
@@ -716,6 +819,7 @@ export async function createProjectFromAnalysis(
     },
     framework: analysisResult.analysis.framework,
     envs,
+    integrationId,
     deploy_target: deployTarget,
   });
 }

@@ -22,14 +22,16 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         } = await supabase.auth.getSession();
 
         if (!session) {
-          navigate("/", { replace: true });
+          const returnPath = window.location.pathname + window.location.search;
+          navigate(`/login?redirect=${encodeURIComponent(returnPath)}`, { replace: true });
           return;
         }
 
         setAuthenticated(!!session);
       } catch (error) {
         console.error("Auth check failed:", error);
-        navigate("/", { replace: true });
+        const returnPath = window.location.pathname + window.location.search;
+        navigate(`/login?redirect=${encodeURIComponent(returnPath)}`, { replace: true });
       } finally {
         setLoading(false);
       }
@@ -40,9 +42,10 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     // Listen for auth state changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } =     supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
-        navigate("/", { replace: true });
+        const returnPath = window.location.pathname + window.location.search;
+        navigate(`/login?redirect=${encodeURIComponent(returnPath)}`, { replace: true });
       } else {
         setAuthenticated(!!session);
       }

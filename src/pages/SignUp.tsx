@@ -1,5 +1,5 @@
 import { useState, Suspense } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Github, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -105,11 +105,11 @@ function SignUpForm() {
   return (
     <Card className="w-full max-w-md border-zinc-800 bg-zinc-900/50 backdrop-blur-xl shadow-2xl">
       <CardHeader className="space-y-1 text-center">
-        <div className="flex justify-center mb-4">
-          <div className="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center">
+        <Link to="/" className="flex justify-center mb-4 hover:opacity-80 transition-opacity">
+          <div className="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer">
             <Logo size={48} className="w-full h-full" />
           </div>
-        </div>
+        </Link>
         <CardTitle className="text-2xl font-bold tracking-tight text-white">
           Create an account
         </CardTitle>
@@ -191,8 +191,8 @@ function SignUpForm() {
         </p>
         <p>
           By clicking continue, you agree to our{" "}
-          <span className="underline hover:text-white cursor-pointer">Terms of Service</span> and{" "}
-          <span className="underline hover:text-white cursor-pointer">Privacy Policy</span>.
+          <Link to="/terms" className="underline hover:text-white transition-colors">Terms of Service</Link> and{" "}
+          <Link to="/privacy" className="underline hover:text-white transition-colors">Privacy Policy</Link>.
         </p>
       </CardFooter>
     </Card>

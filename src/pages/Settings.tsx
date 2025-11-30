@@ -1,221 +1,161 @@
-import { useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Github, Database, Cloud, Globe, CheckCircle2, XCircle, Eye, EyeOff } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/utils/supabase/client";
+import { Loader2 } from "lucide-react";
+import { IntegrationsHub } from "@/components/IntegrationsHub";
 
-interface Integration {
-  id: string;
-  name: string;
-  icon: React.ReactNode;
-  connected: boolean;
-  apiKey: string;
-  description: string;
-}
+export default function SettingsPage() {
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
-const Settings = () => {
-  const { toast } = useToast();
-  const [showApiKeys, setShowApiKeys] = useState<Record<string, boolean>>({});
-  
-  const [integrations, setIntegrations] = useState<Integration[]>([
-    {
-      id: "github",
-      name: "GitHub",
-      icon: <Github className="w-5 h-5" />,
-      connected: true,
-      apiKey: "ghp_xxxxxxxxxxxxx",
-      description: "Connect your GitHub account to sync repositories",
-    },
-    {
-      id: "supabase",
-      name: "Supabase",
-      icon: <Database className="w-5 h-5" />,
-      connected: false,
-      apiKey: "",
-      description: "Backend database and authentication",
-    },
-    {
-      id: "vercel",
-      name: "Vercel",
-      icon: <Cloud className="w-5 h-5" />,
-      connected: true,
-      apiKey: "vercel_xxxxxxxxxxxxx",
-      description: "Deploy your projects to Vercel",
-    },
-    {
-      id: "hostinger",
-      name: "Hostinger (Domain)",
-      icon: <Globe className="w-5 h-5" />,
-      connected: false,
-      apiKey: "",
-      description: "Manage custom domains and DNS",
-    },
-  ]);
+  useEffect(() => {
+    const getUser = async () => {
+      try {
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser();
 
-  const toggleApiKeyVisibility = (id: string) => {
-    setShowApiKeys((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
+        if (error) throw error;
 
-  const handleApiKeyChange = (id: string, value: string) => {
-    setIntegrations((prev) =>
-      prev.map((integration) =>
-        integration.id === id
-          ? { ...integration, apiKey: value }
-          : integration
-      )
+        if (!user) {
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        setUser(user);
+      } catch (error: any) {
+        console.error("Error fetching user:", error);
+        navigate("/login", { replace: true });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    getUser();
+
+    // Listen for auth state changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        navigate("/login", { replace: true });
+      } else {
+        setUser(session.user);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [navigate]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+          <p className="text-zinc-400">Loading settings...</p>
+        </div>
+      </div>
     );
-  };
+  }
 
-  const handleConnect = (id: string) => {
-    const integration = integrations.find((i) => i.id === id);
-    if (!integration?.apiKey) {
-      toast({
-        title: "Error",
-        description: "Please enter an API key",
-        variant: "destructive",
-      });
-      return;
+  if (!user) {
+    return null;
+  }
+
+  const getUserInitials = () => {
+    if (user?.user_metadata?.full_name) {
+      return user.user_metadata.full_name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
     }
-
-    setIntegrations((prev) =>
-      prev.map((integration) =>
-        integration.id === id
-          ? { ...integration, connected: true }
-          : integration
-      )
-    );
-
-    toast({
-      title: "Connected!",
-      description: `Successfully connected to ${integration.name}`,
-    });
-  };
-
-  const handleDisconnect = (id: string) => {
-    const integration = integrations.find((i) => i.id === id);
-    
-    setIntegrations((prev) =>
-      prev.map((integration) =>
-        integration.id === id
-          ? { ...integration, connected: false, apiKey: "" }
-          : integration
-      )
-    );
-
-    toast({
-      title: "Disconnected",
-      description: `Disconnected from ${integration?.name}`,
-    });
+    if (user?.email) {
+      return user.email[0].toUpperCase();
+    }
+    return "U";
   };
 
   return (
-    <div className="flex-1 p-8 space-y-6">
+    <div className="max-w-4xl mx-auto p-8 space-y-8">
       <div>
-        <h1 className="text-3xl font-bold mb-2">Settings</h1>
-        <p className="text-muted-foreground">
-          Manage your integrations and API keys
-        </p>
+        <h2 className="text-3xl font-bold tracking-tight text-white">Settings</h2>
+        <p className="text-zinc-400 mt-2">Manage your account and preferences.</p>
       </div>
 
-      <div className="space-y-6">
-        {integrations.map((integration) => (
-          <Card key={integration.id} className="glass-card p-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                    {integration.icon}
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold">{integration.name}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {integration.description}
-                    </p>
-                  </div>
-                </div>
-                <Badge
-                  variant={integration.connected ? "default" : "outline"}
-                  className={
-                    integration.connected
-                      ? "bg-success/10 text-success border-success/20"
-                      : "bg-muted/10 text-muted-foreground border-border"
-                  }
-                >
-                  {integration.connected ? (
-                    <>
-                      <CheckCircle2 className="w-3 h-3 mr-1" />
-                      Connected
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="w-3 h-3 mr-1" />
-                      Not Connected
-                    </>
-                  )}
-                </Badge>
-              </div>
+      <Tabs defaultValue="profile" className="w-full">
+        <TabsList className="bg-zinc-900 border border-zinc-800">
+          <TabsTrigger value="profile" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white">
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="integrations" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white">
+            Integrations
+          </TabsTrigger>
+        </TabsList>
 
-              <Separator />
-
-              <div className="space-y-3">
-                <Label htmlFor={`${integration.id}-key`}>API Key</Label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Input
-                      id={`${integration.id}-key`}
-                      type={showApiKeys[integration.id] ? "text" : "password"}
-                      value={integration.apiKey}
-                      onChange={(e) =>
-                        handleApiKeyChange(integration.id, e.target.value)
-                      }
-                      placeholder="Enter your API key..."
-                      disabled={integration.connected}
-                      className="pr-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                      onClick={() => toggleApiKeyVisibility(integration.id)}
-                    >
-                      {showApiKeys[integration.id] ? (
-                        <EyeOff className="w-4 h-4 text-muted-foreground" />
-                      ) : (
-                        <Eye className="w-4 h-4 text-muted-foreground" />
-                      )}
-                    </Button>
-                  </div>
-                  {integration.connected ? (
-                    <Button
-                      variant="destructive"
-                      onClick={() => handleDisconnect(integration.id)}
-                    >
-                      Disconnect
-                    </Button>
-                  ) : (
-                    <Button
-                      onClick={() => handleConnect(integration.id)}
-                      className="gap-2"
-                    >
-                      Connect
-                    </Button>
-                  )}
+        <TabsContent value="profile" className="mt-6">
+          <Card className="bg-zinc-900 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-white">Profile Information</CardTitle>
+              <CardDescription className="text-zinc-400">
+                Details from your GitHub account.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center gap-4">
+                <Avatar className="h-20 w-20 border-2 border-zinc-700">
+                  <AvatarImage src={user.user_metadata?.avatar_url} alt={user.email} />
+                  <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xl">
+                    {getUserInitials()}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-medium text-lg text-white">
+                    {user.user_metadata?.full_name || user.email?.split("@")[0] || "User"}
+                  </p>
+                  <p className="text-zinc-500 text-sm">
+                    GitHub ID: {user.user_metadata?.user_name || user.user_metadata?.preferred_username || "N/A"}
+                  </p>
                 </div>
               </div>
-            </div>
+
+              <div className="space-y-2">
+                <Label className="text-zinc-300">Email</Label>
+                <Input
+                  value={user.email || ""}
+                  disabled
+                  className="bg-zinc-950 border-zinc-800 text-zinc-300"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-zinc-300">User ID</Label>
+                <Input
+                  value={user.id}
+                  disabled
+                  className="bg-zinc-950 border-zinc-800 font-mono text-xs text-zinc-400"
+                />
+              </div>
+            </CardContent>
           </Card>
-        ))}
-      </div>
+        </TabsContent>
+
+        <TabsContent value="integrations" className="mt-6">
+          <IntegrationsHub />
+        </TabsContent>
+      </Tabs>
     </div>
   );
-};
-
-export default Settings;
+}
