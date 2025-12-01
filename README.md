@@ -1,81 +1,133 @@
-# Welcome to your Lovable project
+# DeployVibe (vibe-deploy-console)
 
-## Project info
+GitHub 저장소에서 **배포 에러를 자동으로 분석하고, 수정 가이드와 재배포 플로우를 제공하는** 콘솔형 웹 애플리케이션입니다.
 
-**URL**: https://lovable.dev/projects/633aa449-e81d-4843-9ee4-2cf6577b63cc
+- **프론트엔드**: Vite + React + TypeScript + Tailwind + shadcn-ui
+- **API 서버**: Next.js (에러 분석, GitHub 연동, Gemini 기반 AI 분석 등)
+- **주요 기능**:
+  - GitHub 리포지토리/브랜치 선택 및 배포 모니터링
+  - 배포 실패 로그 수집 및 패턴 분석
+  - AI 기반 에러 분석 & 수정 제안 (Gemini)
+  - 원클릭 재배포(Quick Fix) 워크플로우
 
-## How can I edit this code?
+---
 
-There are several ways of editing your application.
+## 1. 프로젝트 구조
 
-**Use Lovable**
+- `src/` — Vite + React 프론트엔드
+- `api/` — Next.js 기반 API 서버
+- `docs/` — 프로젝트 문서 모음 (가이드, 트러블슈팅, 통합 설정 등)
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/633aa449-e81d-4843-9ee4-2cf6577b63cc) and start prompting.
+자세한 구조는 `docs/getting-started/PROJECT_STRUCTURE.md`를 참고하세요.
 
-Changes made via Lovable will be committed automatically to this repo.
+---
 
-**Use your preferred IDE**
+## 2. 로컬 개발 환경 설정
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### 2-1. 필수 요건
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- Node.js (LTS 권장)
+- npm (또는 pnpm/bun 등 패키지 매니저)
 
-Follow these steps:
+### 2-2. 설치
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+```bash
+# 루트에서
+npm install
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Set up environment variables.
-# Create a .env.local file in the project root with your Supabase credentials:
-# VITE_SUPABASE_URL=your-project-url
-# VITE_SUPABASE_ANON_KEY=your-anon-key
-# 
-# Get these values from your Supabase project dashboard:
-# Project Settings > API
-
-# Step 5: Start the development server with auto-reloading and an instant preview.
-npm run dev
+# API 서버 의존성 (일반적으로 루트에서 이미 설치되지만, 필요 시)
+cd api
+npm install
 ```
 
-**Edit a file directly in GitHub**
+### 2-3. 환경 변수 설정
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+루트에 `.env.local` (프론트엔드용) 파일을 생성합니다:
 
-**Use GitHub Codespaces**
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_APP_URL=http://localhost:9090
+VITE_API_URL=http://localhost:3000/api
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+API 서버용 환경 변수는 `api/.env.local`에 설정합니다:
 
-## What technologies are used for this project?
+```env
+SUPABASE_URL=your_supabase_url
+SUPABASE_ANON_KEY=your_supabase_anon_key
+GEMINI_API_KEY=your_gemini_api_key
+VITE_APP_URL=http://localhost:9090
+PORT=3000
+```
 
-This project is built with:
+환경 변수 및 설정에 대한 자세한 내용은 `docs/env/` 하위 문서를 참고하세요.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+---
 
-## How can I deploy this project?
+## 3. 개발 서버 실행
 
-Simply open [Lovable](https://lovable.dev/projects/633aa449-e81d-4843-9ee4-2cf6577b63cc) and click on Share -> Publish.
+### 프론트엔드만 실행
 
-## Can I connect a custom domain to my Lovable project?
+```bash
+npm run dev
+# 기본: http://localhost:9090
+```
 
-Yes, you can!
+### 프론트엔드 + API 서버 동시 실행 (권장)
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+```bash
+npm run dev:all
+# 프론트엔드: http://localhost:9090
+# API 서버:   http://localhost:3000
+```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+AI 에러 분석, 배포 로그 분석 기능을 사용하려면 **API 서버가 반드시 실행 중**이어야 합니다.
+
+---
+
+## 4. 배포 가이드
+
+배포와 관련된 전체 가이드는 `docs/deployment/`와 `docs/troubleshooting/`를 참고하세요.
+
+특히 Hostinger 의 `nanum.online` 도메인으로 배포할 때는 다음 문서를 우선 참고하면 됩니다.
+
+- `docs/deployment/HOSTINGER_DEPLOYMENT_GUIDE.md`
+
+이 문서에는:
+- 정적 프론트엔드만 배포하는 방법
+- 프론트엔드 + API 서버를 함께 배포하는 방법
+- `.htaccess` 설정 (SPA 라우팅, HTTPS, www 제거 등)
+- VPS + PM2 + Nginx + SSL (Let’s Encrypt) 구성 예시
+가 정리되어 있습니다.
+
+---
+
+## 5. 주요 연동 설정
+
+GitHub, Vercel, Supabase, Gemini 등의 연동은 모두 `docs/integrations/` 하위 문서에 정리되어 있습니다.
+
+- GitHub 관련: `GITHUB_*.md`
+- Vercel 관련: `VERCEL_*.md`
+- Supabase: `SUPABASE_SETUP.md`
+- Gemini (AI 분석): `GEMINI_API_SETUP.md`
+
+---
+
+## 6. 트러블슈팅
+
+배포 실패, 404, 토큰 이슈, CSP 경고 등 문제 상황에 대한 정리는 `docs/troubleshooting/`에 있습니다.
+
+예를 들어:
+- 404 / 미리보기 실패: `API_404_*`, `NEXT_STEPS_404.md`
+- CSP 관련 경고: `CSP_*`
+- GitHub / Vercel 토큰 문제: `GITHUB_TOKEN_TROUBLESHOOTING.md`, `VERCEL_TOKEN_ERROR_FIX.md`
+- AI 에러 분석 실패: `AI_ERROR_ANALYSIS_TROUBLESHOOTING.md`
+
+---
+
+## 7. 문서 인덱스
+
+모든 문서를 한 번에 보고 싶다면 `docs/README.md`를 참고하세요.
+
+이 리포지토리는 현재 **DeployVibe 전용**으로 정리되어 있으며, 과거에 섞여 있던 mido 관련 PRD 문서 및 `READ.md` 등은 제거되었습니다.
