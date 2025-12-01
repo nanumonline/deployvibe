@@ -47,10 +47,16 @@ export async function getWorkflowRunLogs(
 
       return { logs };
     } catch (logError: any) {
-      console.warn("Failed to fetch workflow logs:", logError);
+      // CORS 에러는 예상된 동작 (브라우저에서 직접 GitHub 로그 다운로드 불가)
+      // 에러를 조용히 처리하고 GitHub Actions 링크만 제공
+      if (logError.message?.includes("CORS") || logError.message?.includes("Access-Control")) {
+        console.info("Workflow logs cannot be fetched directly from browser due to CORS policy. Use GitHub Actions link to view logs.");
+      } else {
+        console.warn("Failed to fetch workflow logs:", logError);
+      }
       return {
         logs: null,
-        error: logError.message || "Failed to fetch workflow logs",
+        error: null, // CORS 에러는 사용자에게 표시하지 않음
       };
     }
   } catch (error: any) {

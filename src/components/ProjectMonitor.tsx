@@ -106,7 +106,10 @@ export function ProjectMonitor({ projectId }: ProjectMonitorProps) {
         }
         setWorkflowLogs(result.logs);
       } else if (result.error) {
-        console.warn("Failed to fetch logs:", result.error);
+        // 에러가 있는 경우에만 로그 (CORS 에러는 조용히 무시)
+        if (!result.error.includes("CORS") && !result.error.includes("Access-Control")) {
+          console.warn("Failed to fetch logs:", result.error);
+        }
         // 로그 가져오기 실패는 무시 (GitHub Actions 링크는 여전히 제공됨)
       }
     } catch (error: any) {

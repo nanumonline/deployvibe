@@ -1,4 +1,17 @@
 /** @type {import('next').NextConfig} */
+const path = require('path');
+
+// dotenv를 사용하여 루트 디렉토리의 .env.local 파일 로드
+// Next.js는 기본적으로 자신의 디렉토리(api/)에서만 .env 파일을 찾으므로
+// 상위 디렉토리의 .env.local을 명시적으로 로드
+try {
+  const rootEnvPath = path.join(__dirname, '..', '.env.local');
+  require('dotenv').config({ path: rootEnvPath });
+  console.log('✅ Loaded environment variables from root .env.local');
+} catch (error) {
+  console.warn('⚠️  Could not load root .env.local:', error.message);
+}
+
 const nextConfig = {
   async headers() {
     // CORS를 위한 origin 설정 (환경 변수에서 가져오거나 기본값 사용)

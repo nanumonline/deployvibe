@@ -80,6 +80,7 @@ export function IntegrationsHub() {
   const [editingIntegration, setEditingIntegration] = useState<Integration | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletingIntegration, setDeletingIntegration] = useState<Integration | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { notify } = useNotifications();
 
@@ -181,17 +182,30 @@ export function IntegrationsHub() {
   };
 
   const handleDelete = async () => {
-    if (!deletingId) return;
+    if (!deletingId || !deletingIntegration) return;
+
+    const deletedProvider = deletingIntegration.provider;
+    const deletedAlias = deletingIntegration.alias;
 
     const result = await deleteIntegration(deletingId);
     if (result.error) {
       notify("error", "Delete Failed", result.error);
     } else {
       notify("success", "Integration Deleted", "Integration has been deleted successfully.");
-      fetchIntegrations();
+      await fetchIntegrations();
+      
+      // 삭제 후 바로 재등록 다이얼로그 열기
+      setProvider(deletedProvider);
+      setAlias(deletedAlias); // 기존 별칭 유지
+      setToken("");
+      setEditingIntegration(null);
+      setDialogOpen(true);
+      
+      notify("info", "Re-register Integration", `Please enter a new token for ${deletedAlias}.`);
     }
     setDeleteDialogOpen(false);
     setDeletingId(null);
+    setDeletingIntegration(null);
   };
 
   const groupedIntegrations = integrations.reduce((acc, integration) => {
@@ -375,6 +389,7 @@ export function IntegrationsHub() {
                           size="sm"
                           onClick={() => {
                             setDeletingId(integration.id);
+                            setDeletingIntegration(integration);
                             setDeleteDialogOpen(true);
                           }}
                           className="border-red-900/50 text-red-400 hover:bg-red-900/20 hover:text-red-300"
@@ -444,17 +459,25 @@ export function IntegrationsHub() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Integration?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the integration and you
-              will need to reconnect it to use it for deployments.
+              This will delete the integration "{deletingIntegration?.alias}". 
+              After deletion, you can immediately register a new token for the same provider.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-zinc-800 hover:bg-zinc-700 text-white border-zinc-700">Cancel</AlertDialogCancel>
+            <AlertDialogCancel 
+              className="bg-zinc-800 hover:bg-zinc-700 text-white border-zinc-700"
+              onClick={() => {
+                setDeletingId(null);
+                setDeletingIntegration(null);
+              }}
+            >
+              Cancel
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-red-600 hover:bg-red-700 text-white border-0"
             >
-              Delete
+              Delete & Re-register
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

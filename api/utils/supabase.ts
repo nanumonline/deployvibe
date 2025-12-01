@@ -5,12 +5,13 @@ import { createClient } from "@supabase/supabase-js";
  * Next.js API Routes에서 사용
  */
 export function createSupabaseServerClient() {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+  // VITE_ 접두사가 있어도 fallback으로 읽기 (루트 .env.local과 통일)
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
     throw new Error(
-      "Missing Supabase environment variables. Please set SUPABASE_URL and SUPABASE_ANON_KEY."
+      "Missing Supabase environment variables. Please set SUPABASE_URL and SUPABASE_ANON_KEY (or VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY) in .env.local."
     );
   }
 
