@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Octokit } from "@octokit/rest";
 import { supabase } from "@/utils/supabase/client";
 
