@@ -15,7 +15,7 @@ Missing Supabase environment variables. Please check your .env.local file.
 루트 디렉토리에 `.env.local` 파일이 있고 다음 형식으로 설정되어 있는지 확인하세요:
 
 ```env
-VITE_SUPABASE_URL=https://xxxxx.supabase.co
+VITE_SUPABASE_URL=https://ajqvcrvsgbksrnojmnzo.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 VITE_APP_URL=http://localhost:9090
 ```
@@ -93,13 +93,13 @@ VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 **잘못된 형식**:
 ```env
 # ❌ 따옴표 사용
-VITE_SUPABASE_URL="https://xxxxx.supabase.co"
+VITE_SUPABASE_URL="https://ajqvcrvsgbksrnojmnzo.supabase.co"
 
 # ❌ 공백 있음
-VITE_SUPABASE_URL = https://xxxxx.supabase.co
+VITE_SUPABASE_URL = https://ajqvcrvsgbksrnojmnzo.supabase.co
 
 # ❌ VITE_ 접두사 없음
-SUPABASE_URL=https://xxxxx.supabase.co
+SUPABASE_URL=https://ajqvcrvsgbksrnojmnzo.supabase.co
 ```
 
 ### 문제 3: 파일 경로 문제

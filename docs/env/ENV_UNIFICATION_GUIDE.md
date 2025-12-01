@@ -52,11 +52,11 @@ API 서버는 다음 순서로 환경 변수를 읽습니다:
 
 ```env
 # Supabase Configuration
-VITE_SUPABASE_URL=https://xxxxx.supabase.co
+VITE_SUPABASE_URL=https://ajqvcrvsgbksrnojmnzo.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 # API Server Environment Variables (for backward compatibility)
-SUPABASE_URL=https://xxxxx.supabase.co
+SUPABASE_URL=https://ajqvcrvsgbksrnojmnzo.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 # App Configuration
