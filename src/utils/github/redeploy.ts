@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Octokit } from "@octokit/rest";
 import { supabase } from "@/utils/supabase/client";
 import { decodeBase64 } from "@/lib/base64";

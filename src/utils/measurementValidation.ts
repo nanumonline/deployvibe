@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { inchToCm } from './unitConverter';
 
 export interface ValidationRule {

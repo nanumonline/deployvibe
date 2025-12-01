@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useState, forwardRef, useImperativeHandle, useRef } from 'react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';

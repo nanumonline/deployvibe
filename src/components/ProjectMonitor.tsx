@@ -371,9 +371,6 @@ export function ProjectMonitor({ projectId }: ProjectMonitorProps) {
                           {(step.status === "in_progress" || step.status === "queued") && (
                             <RefreshCw className="w-4 h-4 text-yellow-500 animate-spin" />
                           )}
-                          {step.status === "waiting" && (
-                            <div className="w-2 h-2 bg-zinc-700 rounded-full mx-auto" />
-                          )}
                         </div>
                         <span
                           className={`${
