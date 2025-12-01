@@ -5,6 +5,7 @@ DeployVibe (vibe-deploy-console) 프로젝트의 모든 문서를 한 곳에서 
 ## 1. 시작하기 (Getting Started)
 - `docs/getting-started/PROJECT_STRUCTURE.md`
 - `docs/getting-started/QUICK_START.md`
+- `docs/getting-started/API_SERVER_ARCHITECTURE.md` - API 서버 구조 및 통합 옵션 비교
 
 ## 2. 배포 (Deployment)
 - `docs/deployment/DEPLOYMENT_WORKFLOW_GUIDE.md`

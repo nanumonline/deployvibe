@@ -42,16 +42,17 @@ npm install
 
 ### 2-3. 환경 변수 설정
 
-루트에 `.env.local` (프론트엔드용) 파일을 생성합니다:
+루트에 `.env.local` (프론트엔드용) 파일을 생성합니다. **기본값은 "API 서버 없이" 동작하는 모드**입니다:
 
 ```env
 VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 VITE_APP_URL=http://localhost:9090
-VITE_API_URL=http://localhost:3000/api
+VITE_USE_API_SERVER=false            # 기본값: 서버 없이 클라이언트 모드
+# VITE_API_URL=http://localhost:3000/api  # API 서버를 사용할 때만 설정
 ```
 
-API 서버용 환경 변수는 `api/.env.local`에 설정합니다:
+API 서버를 함께 사용할 경우에만 `api/.env.local`을 생성합니다:
 
 ```env
 SUPABASE_URL=your_supabase_url
@@ -67,14 +68,14 @@ PORT=3000
 
 ## 3. 개발 서버 실행
 
-### 프론트엔드만 실행
+### 프론트엔드만 실행 (기본)
 
 ```bash
 npm run dev
-# 기본: http://localhost:9090
+# 기본: http://localhost:9090 (API 서버 없이도 동작)
 ```
 
-### 프론트엔드 + API 서버 동시 실행 (권장)
+### 프론트엔드 + API 서버 동시 실행 (고급 기능용)
 
 ```bash
 npm run dev:all
@@ -82,7 +83,7 @@ npm run dev:all
 # API 서버:   http://localhost:3000
 ```
 
-AI 에러 분석, 배포 로그 분석 기능을 사용하려면 **API 서버가 반드시 실행 중**이어야 합니다.
+AI 에러 분석, Integration 기반 고급 기능 등을 사용하려면 **API 서버가 실행 중**이어야 합니다.
 
 ---
 

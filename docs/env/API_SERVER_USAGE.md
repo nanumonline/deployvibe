@@ -163,13 +163,15 @@ const handleDeploy = async () => {
 
 ## 💡 권장 사항
 
-### 개발 환경
-- **빠른 테스트**: API 서버 없이 `npm run dev`만 사용
-- **Integration 테스트**: `npm run dev:all`로 API 서버도 실행
+### 개발 환경 (기본 권장 플로우)
+- **기본**: API 서버 없이 `npm run dev`만 사용 (클라이언트 모드)
+- **필요할 때만**: `npm run dev:all`로 API 서버도 실행 (Integration/AI 분석 등)
 
 ### 프로덕션 환경
-- **반드시 API 서버 사용**: 보안을 위해 API 서버 실행 필수
-- **Integration 사용 권장**: 토큰을 안전하게 관리
+- **두 가지 전략** 중 선택:
+  - 1) **정적 모드 (API 서버 없음)**: 수동 토큰/간단한 사용 시, 정적 호스팅 + 클라이언트 모드만 사용
+  - 2) **서버 모드 (API 서버 포함)**: Integration/보안이 중요할 때, 별도 Node 서버에 API 배포
+- 보안과 Integration이 중요한 경우에는 서버 모드를 권장합니다.
 
 ---
 
