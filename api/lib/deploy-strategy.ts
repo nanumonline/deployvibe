@@ -148,11 +148,19 @@ export class CloudflareDeployStrategy implements DeployStrategy {
  * Provider 이름에 따라 적절한 전략 인스턴스를 반환합니다.
  */
 export class DeployStrategyFactory {
-  private static strategies: Map<string, DeployStrategy> = new Map([
-    ["vercel", new VercelDeployStrategy()],
-    ["netlify", new NetlifyDeployStrategy()],
-    ["cloudflare", new CloudflareDeployStrategy()],
-  ]);
+  /**
+   * Provider → 전략 인스턴스 매핑
+   *
+   * TS의 Map 생성자 오버로드 추론 문제를 피하기 위해
+   * 튜플 배열을 명시적으로 [string, DeployStrategy][] 로 캐스팅합니다.
+   */
+  private static strategies: Map<string, DeployStrategy> = new Map<string, DeployStrategy>(
+    [
+      ["vercel", new VercelDeployStrategy()],
+      ["netlify", new NetlifyDeployStrategy()],
+      ["cloudflare", new CloudflareDeployStrategy()],
+    ] as [string, DeployStrategy][]
+  );
 
   /**
    * Provider 이름으로 전략 가져오기

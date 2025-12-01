@@ -58,7 +58,16 @@ export async function POST(request: NextRequest) {
     // 5. GitHub Actions 로그 가져오기 (runId가 있는 경우)
     if (runId && project) {
       try {
-        const providerToken = session.provider_token;
+        // NOTE:
+        // getSupabaseSession() 에서 반환하는 session 타입에는 provider_token 필드가
+        // 정식으로 정의되어 있지 않습니다.
+        // 과거 Supabase 세션(user_metadata 등)에 포함되던 provider_token 을
+        // 그대로 재사용하던 흐름의 잔재라서, 현재는 존재하지 않을 수 있습니다.
+        //
+        // - 타입 에러를 피하기 위해 session 을 any 로 캐스팅
+        // - 실제로 값이 없으면 if (providerToken) 에서 걸러지고,
+        //   워크플로우 로그 없이도 에러 분석은 정상 동작합니다.
+        const providerToken = (session as any)?.provider_token as string | undefined;
         if (providerToken) {
           const octokit = new Octokit({ auth: providerToken });
 
