@@ -1,0 +1,10 @@
+# 최소한의 .htaccess (409 에러 디버깅용)
+# 409 에러가 계속 발생하면 이 파일을 .htaccess로 사용하세요.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+
