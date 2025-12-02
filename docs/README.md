@@ -44,6 +44,7 @@ DeployVibe (vibe-deploy-console) 프로젝트의 모든 문서를 한 곳에서 
 - `docs/troubleshooting/API_404_FALLBACK_GUIDE.md`
 - `docs/troubleshooting/API_404_FIX_SUMMARY.md`
 - `docs/troubleshooting/NEXT_STEPS_404.md`
+- `docs/troubleshooting/HOSTINGER_409_CONFLICT_FIX.md` - Hostinger 409 Conflict 에러 해결
 - `docs/troubleshooting/CSP_CONSOLE_FILTER_GUIDE.md`
 - `docs/troubleshooting/CSP_WARNING_FIX.md`
 - `docs/troubleshooting/GITHUB_TOKEN_TROUBLESHOOTING.md`
