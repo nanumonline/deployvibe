@@ -1,12 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    "Missing Supabase environment variables. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local"
-  );
-}
+// Hardcoded Supabase credentials (Lovable doesn't support .env files)
+const supabaseUrl = "https://ajqvcrvsgbksrnojmnzo.supabase.co";
+const supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcXZjcnZzZ2Jrc3Jub2ptbnpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzI2OTcwMTYsImV4cCI6MjA0ODI3MzAxNn0.A_NDgfMxr8EBWxJlWoyx3gAqHQ8ghjBPPTsJLlNJqKI";
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
