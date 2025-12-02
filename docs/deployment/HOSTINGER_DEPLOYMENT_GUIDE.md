@@ -55,20 +55,49 @@ npm run build
 # public_html에 dist/ 내용 업로드
 ```
 
-### 3단계: 환경 변수 설정
+### 3단계: .htaccess 파일 설정
 
-`.htaccess` 파일을 `public_html`에 생성하여 SPA 라우팅 지원:
+`.htaccess` 파일을 `public_html`에 업로드하여 SPA 라우팅, HTTPS 강제, 성능 최적화를 설정합니다.
+
+**프로젝트 루트에 있는 `.htaccess` 파일을 복사**하거나, 다음 내용으로 새로 생성하세요:
 
 ```apache
+# 1. HTTPS 강제 및 www 제거
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  
+  RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+  RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+</IfModule>
+
+# 2. SPA 라우팅 지원
+<IfModule mod_rewrite.c>
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]
 </IfModule>
+
+# 3. Gzip 압축
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json
+</IfModule>
+
+# 4. 브라우저 캐싱
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/* "access plus 1 year"
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
 ```
+
+> 💡 **팁**: 프로젝트 루트의 `.htaccess` 파일에 더 완전한 설정(보안 헤더, MIME 타입 등)이 포함되어 있습니다. 해당 파일을 사용하는 것을 권장합니다.
 
 ### 4단계: 환경 변수 확인
 

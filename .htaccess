@@ -1,0 +1,148 @@
+# DeployVibe - Hostinger 배포용 .htaccess 설정
+# 이 파일을 Hostinger의 public_html 디렉토리에 업로드하세요.
+
+# ============================================
+# 1. HTTPS 강제 리다이렉트 (보안)
+# ============================================
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  
+  # HTTPS 강제 (HTTP 접속 시 HTTPS로 리다이렉트)
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  
+  # www 제거 (www.nanum.online → nanum.online)
+  RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+  RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+</IfModule>
+
+# ============================================
+# 2. SPA (Single Page Application) 라우팅 지원
+# ============================================
+<IfModule mod_rewrite.c>
+  # index.html은 그대로 전달
+  RewriteRule ^index\.html$ - [L]
+  
+  # 파일이나 디렉토리가 존재하지 않으면 index.html로 리다이렉트
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# ============================================
+# 3. Gzip 압축 활성화 (성능 최적화)
+# ============================================
+<IfModule mod_deflate.c>
+  # HTML, CSS, JavaScript, JSON 압축
+  AddOutputFilterByType DEFLATE text/html
+  AddOutputFilterByType DEFLATE text/plain
+  AddOutputFilterByType DEFLATE text/xml
+  AddOutputFilterByType DEFLATE text/css
+  AddOutputFilterByType DEFLATE text/javascript
+  AddOutputFilterByType DEFLATE application/javascript
+  AddOutputFilterByType DEFLATE application/json
+  AddOutputFilterByType DEFLATE application/xml
+  AddOutputFilterByType DEFLATE application/xhtml+xml
+  AddOutputFilterByType DEFLATE application/rss+xml
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# ============================================
+# 4. 브라우저 캐싱 설정 (성능 최적화)
+# ============================================
+<IfModule mod_expires.c>
+  ExpiresActive On
+  
+  # 이미지는 1년간 캐싱
+  ExpiresByType image/jpg "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+  
+  # 폰트는 1년간 캐싱
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType application/font-woff "access plus 1 year"
+  ExpiresByType application/font-woff2 "access plus 1 year"
+  
+  # CSS와 JavaScript는 1개월간 캐싱
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType text/javascript "access plus 1 month"
+  
+  # HTML과 JSON은 캐싱하지 않음 (항상 최신 버전)
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/json "access plus 0 seconds"
+</IfModule>
+
+# ============================================
+# 5. 보안 헤더 설정
+# ============================================
+<IfModule mod_headers.c>
+  # XSS 보호
+  Header set X-XSS-Protection "1; mode=block"
+  
+  # MIME 타입 스니핑 방지
+  Header set X-Content-Type-Options "nosniff"
+  
+  # 클릭재킹 방지
+  Header set X-Frame-Options "SAMEORIGIN"
+  
+  # Referrer 정책
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ============================================
+# 6. MIME 타입 설정
+# ============================================
+<IfModule mod_mime.c>
+  # JavaScript 모듈
+  AddType application/javascript js mjs
+  
+  # JSON
+  AddType application/json json
+  
+  # 폰트
+  AddType font/woff woff
+  AddType font/woff2 woff2
+  
+  # 이미지
+  AddType image/webp webp
+  AddType image/svg+xml svg svgz
+</IfModule>
+
+# ============================================
+# 7. 에러 페이지 (선택사항)
+# ============================================
+# ErrorDocument 404 /index.html
+# ErrorDocument 500 /index.html
+
+# ============================================
+# 8. 디렉토리 리스팅 비활성화 (보안)
+# ============================================
+Options -Indexes
+
+# ============================================
+# 9. 특정 파일 접근 차단 (보안)
+# ============================================
+<FilesMatch "^\.">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# .env 파일 접근 차단
+<FilesMatch "\.env">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# package.json 등 민감 정보 차단
+<FilesMatch "^(package\.json|package-lock\.json|tsconfig\.json|vite\.config\.ts)$">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
