@@ -2,7 +2,7 @@
 # 이 파일을 Hostinger의 public_html 디렉토리에 업로드하세요.
 
 # ============================================
-# 1. HTTPS 강제 리다이렉트 (보안)
+# 1. Rewrite Engine (모든 리다이렉트 규칙을 하나로 통합)
 # ============================================
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -15,12 +15,8 @@
   # www 제거 (www.nanum.online → nanum.online)
   RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
   RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
-</IfModule>
-
-# ============================================
-# 2. SPA (Single Page Application) 라우팅 지원
-# ============================================
-<IfModule mod_rewrite.c>
+  
+  # SPA 라우팅 지원
   # index.html은 그대로 전달
   RewriteRule ^index\.html$ - [L]
   
