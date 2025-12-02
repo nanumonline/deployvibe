@@ -14,6 +14,7 @@ DeployVibe (vibe-deploy-console) 프로젝트의 모든 문서를 한 곳에서 
 - `docs/deployment/PREVIEW_DEPLOYMENT_GUIDE.md`
 - `docs/deployment/HOSTINGER_DEPLOYMENT_GUIDE.md`
 - `docs/deployment/LOVABLE_VS_HOSTINGER_DEPLOYMENT.md` - Lovable AI Publish vs Hostinger 배포 비교
+- `docs/deployment/MULTIPLE_DEPLOYMENT_GUIDE.md` - Lovable + Hostinger 동시 배포 가이드 (충돌 없음)
 - `docs/deployment/COMMIT_DEPLOY_FIX.md`
 - `docs/deployment/COMMIT_HISTORY_FEATURE.md`
 - `docs/deployment/QUICK_FIX_FEATURE.md`
