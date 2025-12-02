@@ -21,7 +21,7 @@ GitHub OAuth 설정은 크게 3단계로 이루어집니다:
 5. **GitHub** 항목을 펼치기 (클릭)
 6. **Callback URL** 확인 및 복사
    - 형식: `https://<project-ref>.supabase.co/auth/v1/callback`
-   - 예시: `https://ajdejgohcvjadvphxfuo.supabase.co/auth/v1/callback`
+   - 예시: `https://ajqvcrvsgbksrnojmnzo.supabase.co/auth/v1/callback`
 
 > 💡 **팁**: Callback URL 옆에 "Copy" 버튼이 있으면 클릭해서 복사하세요!
 
@@ -40,7 +40,7 @@ GitHub OAuth 설정은 크게 3단계로 이루어집니다:
   - 개발 환경: `http://localhost:9090`
   - 프로덕션: 실제 배포 URL
 - **Authorization callback URL**: **1단계에서 복사한 Supabase Callback URL**을 붙여넣기
-  - 예: `https://ajdejgohcvjadvphxfuo.supabase.co/auth/v1/callback`
+  - 예: `https://ajqvcrvsgbksrnojmnzo.supabase.co/auth/v1/callback`
 - **Enable Device Flow**: 체크하지 않음 (기본값)
 
 4. **Register application** 버튼 클릭
