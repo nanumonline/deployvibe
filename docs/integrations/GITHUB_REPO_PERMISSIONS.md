@@ -9,16 +9,16 @@
 #### 방법 A: 리포지토리 소유자가 직접 권한 부여
 
 1. **리포지토리 접속**
-   - https://github.com/nanumlab/mido-uniform-fit 접속
-   - 리포지토리 소유자(`nanumlab`)로 로그인
+   - 예: `https://github.com/your-username/your-repo` 접속
+   - 리포지토리 소유자로 로그인
 
 2. **Settings 이동**
    - 리포지토리 페이지에서 **Settings** 탭 클릭
-   - 또는 직접: https://github.com/nanumlab/mido-uniform-fit/settings
+   - 또는 직접: `https://github.com/your-username/your-repo/settings`
 
 3. **Collaborators 설정**
    - 왼쪽 사이드바에서 **Collaborators and teams** 클릭
-   - 또는 직접: https://github.com/nanumlab/mido-uniform-fit/settings/access
+   - 또는 직접: `https://github.com/your-username/your-repo/settings/access`
 
 4. **사용자 추가**
    - **Add people** 버튼 클릭
@@ -88,13 +88,13 @@
 리포지토리 소유자에게 권한을 요청할 수 없는 경우:
 
 1. **리포지토리 Fork**
-   - https://github.com/nanumlab/mido-uniform-fit 접속
+   - 원본 리포지토리 접속 (예: `https://github.com/organization/repo-name`)
    - 우측 상단 **Fork** 버튼 클릭
    - 본인 계정으로 Fork 생성
 
 2. **Fork된 리포지토리 사용**
    - Fork된 리포지토리 URL 사용
-   - 예: `https://github.com/your-username/mido-uniform-fit`
+   - 예: `https://github.com/your-username/repo-name`
    - Fork된 리포지토리는 본인 소유이므로 자동으로 쓰기 권한 있음
 
 3. **원본과 동기화**
@@ -108,7 +108,7 @@
 ### 현재 권한 확인:
 
 1. **리포지토리 접속**
-   - https://github.com/nanumlab/mido-uniform-fit
+   - 예: `https://github.com/your-username/your-repo`
 
 2. **Settings 확인**
    - Settings 탭에 접근 가능한지 확인
@@ -164,8 +164,8 @@
 
 ## 🔗 유용한 링크
 
-- **리포지토리 Settings**: https://github.com/nanumlab/mido-uniform-fit/settings
-- **Collaborators 설정**: https://github.com/nanumlab/mido-uniform-fit/settings/access
+- **리포지토리 Settings**: `https://github.com/your-username/your-repo/settings`
+- **Collaborators 설정**: `https://github.com/your-username/your-repo/settings/access`
 - **OAuth Apps 설정**: https://github.com/settings/applications
 - **조직 설정** (조직 리포지토리인 경우): https://github.com/organizations/nanumlab/settings
 
