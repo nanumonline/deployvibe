@@ -1,8 +1,21 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Hardcoded Supabase credentials (Lovable doesn't support .env files)
-const supabaseUrl = "https://ajqvcrvsgbksrnojmnzo.supabase.co";
-const supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcXZjcnZzZ2Jrc3Jub2ptbnpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzI2OTcwMTYsImV4cCI6MjA0ODI3MzAxNn0.A_NDgfMxr8EBWxJlWoyx3gAqHQ8ghjBPPTsJLlNJqKI";
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  const missing = [];
+  if (!supabaseUrl) missing.push("VITE_SUPABASE_URL");
+  if (!supabaseAnonKey) missing.push("VITE_SUPABASE_ANON_KEY");
+  
+  throw new Error(
+    `Missing Supabase environment variables: ${missing.join(", ")}. ` +
+    `Please set these in Vercel dashboard (Settings > Environment Variables) for production, ` +
+    `or in .env.local file for local development. ` +
+    `Current values: VITE_SUPABASE_URL=${supabaseUrl ? "SET" : "MISSING"}, ` +
+    `VITE_SUPABASE_ANON_KEY=${supabaseAnonKey ? "SET" : "MISSING"}`
+  );
+}
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
